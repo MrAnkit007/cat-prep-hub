@@ -9,6 +9,9 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fmtTime(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function level() { return 1 + Math.floor(S.state.xp / 200); }
+  function refreshMascot() { if (window.CatMascot) { try { window.CatMascot.refresh(); } catch (e) {} } }
+  function mascotSet(s) { if (window.CatMascot) { try { window.CatMascot.set(s); } catch (e) {} } }
+  function mascotFlash(s, ms) { if (window.CatMascot) { try { window.CatMascot.flash(s, ms); } catch (e) {} } }
   function showTab(t) {
     currentTab = t;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === t); });
@@ -44,12 +47,15 @@
       { id: 'q2', text: 'Log a 25-min Pomodoro', done: S.state.pomodoros.some(function (p) { return p.at.slice(0, 10) === today; }) },
       { id: 'q3', text: 'Watch 1 best video', done: Object.keys(S.state.videos).length > 0 }
     ];
-    main.innerHTML = '<div class="card"><div class="kuki-row"><img class="kuki-img" src="assets/kuki.svg" alt="Kuki the hornbill"><div><h2>Hi Akash — Kuki here!</h2><p class="muted">CAT 2027 is the goal. Small steps every day. Today: one module, one video, one Pomodoro.</p></div></div>' +
+    main.innerHTML = '<div class="card"><div class="kuki-row"><span class="mascot-wrap large"><wobnimo-mascot character="mochi" state="idle" style="width:72px;height:72px"></wobnimo-mascot><img class="mascot-fallback hidden kuki-img" src="assets/kuki.svg" alt="Kuki"></span><div><h2>Hi Akash — Kuki here!</h2><p class="muted">CAT 2027 is the goal. Small steps every day. Today: one module, one video, one Pomodoro.</p></div></div>' +
+      '<p class="mascot-test"><span class="muted">Test Kuki:</span> <button class="btn secondary" onclick="CatApp.testMascot(\'idle\')">Idle</button> <button class="btn secondary" onclick="CatApp.testMascot(\'speaking\')">Speaking</button> <button class="btn secondary" onclick="CatApp.testMascot(\'celebrating\')">Celebrating</button> <button class="btn secondary" onclick="CatApp.testMascot(\'sad\')">Sad</button> <button class="btn secondary" onclick="CatApp.testMascot(\'thinking\')">Thinking</button></p>' +
+      '<p class="muted">Kuki is Mochi, a Wobnimo animated mascot (MIT). If the animation does not load, the old static Kuki picture is shown instead and everything still works.</p>' +
       '<div class="stats"><div class="stat-tile xp">' + (window.CatIcons ? window.CatIcons.icon('star') : '') + '<span class="num">' + S.state.xp + '</span><span class="lbl">XP</span></div><div class="stat-tile streak">' + (window.CatIcons ? window.CatIcons.icon('flame') : '') + '<span class="num">' + S.state.streak + '</span><span class="lbl">Day streak</span></div><div class="stat-tile level">' + (window.CatIcons ? window.CatIcons.icon('trophy') : '') + '<span class="num">' + level() + '</span><span class="lbl">Level</span></div><div class="stat-tile modules">' + (window.CatIcons ? window.CatIcons.icon('target') : '') + '<span class="num">' + done + ' / 36</span><span class="lbl">Modules done</span></div></div>' +
       '<div class="bar"><i style="width:' + Math.min(100, done / 36 * 100) + '%"></i></div>' +
       '<p><b>Exam countdown (estimate):</b> CAT 2027 — Sunday 28 November 2027. <span class="muted">Dates are estimates until iimcat.ac.in announces them.</span></p></div>' +
       '<div class="quest-banner"><h2>Daily quests</h2>' + quests.map(function (q) { return '<p>' + (q.done ? (window.CatIcons ? window.CatIcons.icon('check-circle') : 'Done') : (window.CatIcons ? window.CatIcons.icon('square') : '')) + ' ' + esc(q.text) + (q.done ? '' : ' <button class="btn secondary" onclick="CatApp.claimQuest(\'' + q.id + '\')">Claim +10 XP</button>') + '</p>'; }).join('') + '</div>' +
       '<div class="card"><h2>Start here</h2><p>New to CAT? Read <b>Start Here</b> first — what CAT is, the 120-minute format, and the 12-month plan. Then open <b>Learn</b> and start with Percentages.</p><button class="btn" onclick="CatApp.tab(\'start\')">Read Start Here</button> <button class="btn secondary" onclick="CatApp.tab(\'learn\')">Go to Learn</button></div>';
+    refreshMascot();
   }
   function renderStart() {
     main.innerHTML = '<div class="card"><h2>What is CAT?</h2><p><b>CAT = Common Admission Test.</b> A computer-based test (CBT) run by the IIMs, for MBA / PGDM admission to the IIMs and 1,000+ other colleges in India. Guwahati is a test city. It is not a school exam — it tests speed, accuracy and calm under time pressure.</p>' +
@@ -82,13 +88,14 @@
     var m = D.modules.find(function (x) { return x.id === id; }); if (!m) { currentModule = null; renderLearn(); return; }
     var qs = D.questions.filter(function (q) { return q.m === id; });
     var html = '<div class="card"><button class="btn secondary" onclick="CatApp.backToLearn()">' + (window.CatIcons ? window.CatIcons.icon('arrow-left') : '') + 'All modules</button><h2>' + esc(m.title) + '</h2><p>' + esc(m.objective) + '</p><p><b>Formula:</b> ' + esc(m.formula) + '</p>' + videoCard(m) + '</div>';
-    html += '<div class="card"><h3><img class="kuki-img" src="assets/kuki.svg" alt="Kuki the hornbill" style="width:44px;height:44px;vertical-align:-12px"> Kuki explains</h3><div id="tutorText">' + esc(T.explain(m)) + '</div>' +
+    html += '<div class="card"><h3><span class="mascot-wrap" style="vertical-align:-12px"><wobnimo-mascot character="mochi" state="idle" style="width:44px;height:44px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="44" height="44"></span> Kuki explains</h3><div id="tutorText">' + esc(T.explain(m)) + '</div>' +
       '<p class="muted">Visual: ' + esc(T.visualFor(m).label) + '</p><div class="bar"><i style="width:60%"></i></div>' +
       '<p><button class="btn" onclick="CatApp.speakModule()">' + (window.CatIcons ? window.CatIcons.icon('volume-2') : '') + 'Speak</button> <button class="btn secondary" onclick="CatApp.stopSpeak()">' + (window.CatIcons ? window.CatIcons.icon('pause') : '') + 'Stop</button> ' +
       'Speed: <select id="rateSel" style="width:auto;display:inline-block"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select> ' +
       '<span id="speakMsg" class="muted">' + (T.supported() ? 'Web Speech API — free, no key. Test in Chrome/Edge; voice was not reliable inside Muse.' : 'Speech is not available in this browser — try Chrome or Edge. Text + visuals still work.') + '</span></p></div>';
     html += '<div class="card"><h3>Practice quiz — ' + qs.length + ' questions</h3><div id="quizBox"></div></div>';
     main.innerHTML = html;
+    refreshMascot();
     quizState = { m: m, qs: qs, idx: 0, correct: 0, answers: [] };
     renderQuiz();
   }
@@ -102,7 +109,7 @@
         '<button class="btn" onclick="CatApp.retryQuiz()">Retry quiz</button>';
       S.saveModule(quizState.m.id, { mastery: Math.max((S.state.modules[quizState.m.id] || {}).mastery || 0, pct), completed: pct >= 80, best: Math.max((S.state.modules[quizState.m.id] || {}).best || 0, quizState.correct) });
       S.saveAttempt('quiz', { module_id: quizState.m.id, score: quizState.correct, total: quizState.qs.length });
-      if (pct >= 80) S.addXp(20, 'module_complete', quizState.m.id);
+      if (pct >= 80) { S.addXp(20, 'module_complete', quizState.m.id); mascotFlash('celebrating', 3000); } else mascotFlash('sad', 2500);
       return;
     }
     box.innerHTML = '<p><b>Q' + (quizState.idx + 1) + '.</b> ' + esc(q.q) + '</p>' +
@@ -133,6 +140,7 @@
       main.innerHTML = '<div class="card"><h2>' + esc(st.def.name) + ' — done</h2><p><b>Score: ' + score + ' / ' + (st.qs.length * 3) + '</b> • Correct ' + st.correct + ' • Wrong ' + st.wrong + ' • Unattempted ' + (st.qs.length - st.correct - st.wrong) + '</p><p class="muted">Analyse it today: which 3 topics cost you the most? Put them in Revise → Mistake Book.</p><button class="btn" onclick="CatApp.endMock()">Back to mocks</button></div>';
       S.saveAttempt('mock', { mock_id: st.def.id, mock_type: st.def.type, score: score, total: st.qs.length * 3, correct: st.correct, wrong: st.wrong, unattempted: st.qs.length - st.correct - st.wrong, time_seconds: Math.round((Date.now() - st.started) / 1000) });
       S.addXp(30, 'mock', st.def.id);
+      mascotFlash('celebrating', 3000);
       return;
     }
     main.innerHTML = '<div class="card"><h2>' + esc(st.def.name) + ' — Q' + (st.idx + 1) + ' / ' + st.qs.length + '</h2><p>' + esc(q.q) + '</p>' +
@@ -186,12 +194,17 @@
     retryQuiz: function () { renderModule(currentModule); },
     answerQuiz: function (i) {
       var q = quizState.qs[quizState.idx];
-      if (i === q.a) { quizState.correct++; S.addXp(10, 'quiz', quizState.m.id); }
-      else { S.saveMistake({ q: q.q, module: quizState.m.id, correct: q.o[q.a], mine: q.o[i] }); alert('Not quite. ' + q.e); }
+      if (i === q.a) { quizState.correct++; S.addXp(10, 'quiz', quizState.m.id); mascotFlash('celebrating', 2000); }
+      else { S.saveMistake({ q: q.q, module: quizState.m.id, correct: q.o[q.a], mine: q.o[i] }); mascotFlash('sad', 2500); alert('Not quite. ' + q.e + ' Kuki says: no worry, try the next one — small steps.'); }
       quizState.idx++; renderQuiz();
     },
-    watchVideo: function (moduleId, url) { S.saveVideoWatch(moduleId, url); S.addXp(15, 'video_watched', moduleId); alert('Marked as watched. +15 XP.'); renderLearn(); },
-    claimQuest: function (id) { S.addXp(10, 'quest', id); alert('Quest claimed. +10 XP.'); renderHome(); },
+    watchVideo: function (moduleId, url) { S.saveVideoWatch(moduleId, url); S.addXp(15, 'video_watched', moduleId); mascotFlash('celebrating', 2000); alert('Marked as watched. +15 XP.'); renderLearn(); },
+    claimQuest: function (id) { S.addXp(10, 'quest', id); mascotFlash('celebrating', 2500); alert('Quest claimed. +10 XP.'); renderHome(); },
+    testMascot: function (state) {
+      // Preview on Home: speaking / celebrating / sad return to idle after a few seconds.
+      if (state === 'idle') mascotSet('idle');
+      else if (window.CatMascot) { try { window.CatMascot.flash(state, state === 'speaking' ? 3000 : 2500); } catch (e) {} }
+    },
     speakModule: function () {
       var m = D.modules.find(function (x) { return x.id === currentModule; }); if (!m) return;
       var r = document.getElementById('rateSel'); if (r) T.setRate(parseFloat(r.value));
@@ -208,7 +221,7 @@
     startMock: function (id) { startMock(id); },
     answerMock: function (i) {
       var q = mockState.qs[mockState.idx];
-      if (i === -1) { /* skip */ } else if (i === q.a) mockState.correct++; else { mockState.wrong++; S.saveMistake({ q: q.q, module: q.m, correct: q.o[q.a], mine: q.o[i] }); }
+      if (i === -1) { /* skip */ } else if (i === q.a) { mockState.correct++; mascotFlash('celebrating', 1500); } else { mockState.wrong++; S.saveMistake({ q: q.q, module: q.m, correct: q.o[q.a], mine: q.o[i] }); mascotFlash('sad', 2000); }
       mockState.idx++; renderMockRun();
     },
     endMock: function () { mockState = null; renderMocks(); },
@@ -217,7 +230,7 @@
       clearInterval(pomInterval);
       pomInterval = setInterval(function () {
         pomLeft--; var el = document.getElementById('pomTime'); if (el) el.textContent = fmtTime(Math.max(0, pomLeft));
-        if (pomLeft <= 0) { clearInterval(pomInterval); S.savePomodoro(mins, pomMode); if (pomMode === 'focus') S.addXp(15, 'pomodoro', ''); alert('Pomodoro done! +15 XP. Take a break.'); renderTools(); }
+        if (pomLeft <= 0) { clearInterval(pomInterval); S.savePomodoro(mins, pomMode); if (pomMode === 'focus') S.addXp(15, 'pomodoro', ''); mascotFlash('celebrating', 3000); alert('Pomodoro done! +15 XP. Take a break.'); renderTools(); }
       }, 1000);
       var el = document.getElementById('pomTime'); if (el) el.textContent = fmtTime(pomLeft);
     },

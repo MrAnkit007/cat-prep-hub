@@ -10,11 +10,25 @@ quests, 18 colleges, 16 deadlines, and a resources library.
 Progress syncs across phone and laptop when logged in. Offline, progress is
 saved on the device (localStorage) and syncs later.
 
-> **Voice:** the tutor (Kuki the hornbill) uses the browser Web Speech API
+> **Voice:** the tutor (Kuki) uses the browser Web Speech API
 > only — Speak / pause / replay, 0.75× / 1× / 1.25×, en-IN preferred.
 > No API key, no ElevenLabs. Voice did **not** work reliably inside Muse,
 > so test Speak in a normal browser (Chrome / Edge). If speech is
 > unavailable the app shows a fallback and text + visuals still work.
+
+## Mascot — Kuki is now Wobnimo Mochi
+
+The tutor is called Kuki, but the visual character is no longer the static
+hornbill SVG. It is **Mochi, from Wobnimo** (MIT licence,
+https://github.com/Pouryaak/wobnimo, 87 stars, 2026-10-23). Mochi is the
+character used in Wobnimo's own README example, so its id is confirmed in
+version 0.2. It is a friendly rounded jelly with a sprout, recoloured to
+the hub's Duolingo green (#58cc02).
+
+- CDN, no build, no key: `<script type="module" src="https://cdn.jsdelivr.net/npm/wobnimo@0.2/dist/wobnimo.js"></script>` and `<wobnimo-mascot character="mochi" state="idle">`, in `index.html`, the Home card and each lesson card. Controller in `js/mascot.js` (`window.CatMascot`), ~25 KB gzipped engine, zero dependencies, WebGL2.
+- States wired: `speaking` on Web Speech `onstart`, `idle` on `onend`; `thinking` while a lesson is being prepared; `listening` while the learner types in a field; `celebrating` on a correct quiz/mock answer, quest claim, video watched, module mastery (80%+) and Pomodoro finish; `sad` on a wrong answer (with encouraging text, never mocking); `error` if speech or WebGL2 is unavailable. A "Test Kuki" row on Home previews Idle / Speaking / Celebrating / Sad / Thinking.
+- Honest limit: `speaking` is a looped state, not true phoneme lip-sync. Web Speech gives `onstart` / `onend` only, no audio stream to analyse.
+- Fallback: if the Wobnimo CDN fails to load, or WebGL2 is unavailable, `js/mascot.js` hides the `<wobnimo-mascot>` elements and shows the old static `assets/kuki.svg` instead (kept on disk, not deleted). The tutor still works with text + Web Speech.
 
 > **PYQ-pattern papers** use ORIGINAL questions in the real papers'
 > pattern. They are **NOT** actual copyrighted CAT papers. Real PYQ
@@ -173,6 +187,7 @@ cat-prep-hub/
 │   ├── icons.js                # inline SVG icons, Lucide style (MIT) — no CDN, no key
 │   ├── data.js                 # ALL content: modules, videos, questions, colleges, dates, resources, flashcards, mocks
 │   ├── app.js                  # tabs, quizzes, mocks, Pomodoro, XP
+│   ├── mascot.js               # Wobnimo Mochi mascot controller + fallback
 │   ├── tutor.js                # Kuki + Web Speech API only
 │   ├── storage.js              # Supabase-first storage, localStorage cache
 │   ├── supabase.js             # Supabase Auth client (anon key only)
@@ -180,7 +195,7 @@ cat-prep-hub/
 ├── supabase/schema.sql         # 12 tables + RLS + seed deadlines
 ├── scripts/refresh-dates.mjs   # daily refresh script (GitHub Actions)
 ├── .github/workflows/daily-refresh.yml
-├── assets/kuki.svg
+├── assets/kuki.svg           # fallback image only, kept on disk
 ├── .env.example  .gitignore  netlify.toml  vercel.json
 └── README.md
 ```

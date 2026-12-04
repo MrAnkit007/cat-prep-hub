@@ -1,4 +1,7 @@
-// Kuki the hornbill — speaking visual tutor, Web Speech API ONLY.
+// Kuki — speaking visual tutor, Web Speech API ONLY. The visual character
+// is now Wobnimo Mochi (MIT), driven by window.CatMascot (js/mascot.js).
+// Speaking is a looped "speaking" state on Web Speech onstart/onend, not
+// true phoneme lip-sync.
 // No API key, no ElevenLabs, no server. This matters: voice did NOT work
 // well inside Muse (sandbox / no voice), so test Speak in a normal browser
 // (Chrome / Edge on phone or laptop). If speech is unavailable the app
@@ -13,17 +16,20 @@
     return voices.find(function (v) { return /en[-_]IN/i.test(v.lang); }) ||
            voices.find(function (v) { return /^en/i.test(v.lang); }) || voices[0] || null;
   }
-  function speak(text, onEnd) {
-    if (!synth) { if (onEnd) onEnd(false, 'Speech is not available in this browser. Try Chrome or Edge, and check your device volume. The text and visuals below still work.'); return; }
+  function mascot(state) { if (window.CatMascot) { try { window.CatMascot.set(state); } catch (e) {} } }
+  function speak(text, onEnd, afterState) {
+    if (!synth) { mascot('error'); if (onEnd) onEnd(false, 'Speech is not available in this browser. Try Chrome or Edge, and check your device volume. The text and visuals below still work.'); return; }
     stop();
+    mascot('thinking');
     var u = new SpeechSynthesisUtterance(text);
     var v = pickVoice(); if (v) u.voice = v;
     u.rate = rate; u.lang = (v && v.lang) || 'en-IN';
-    u.onend = function () { speaking = false; if (onEnd) onEnd(true); };
-    u.onerror = function () { speaking = false; if (onEnd) onEnd(false, 'Speech failed to start. Try Chrome or Edge.'); };
+    u.onstart = function () { mascot('speaking'); };
+    u.onend = function () { speaking = false; mascot(afterState || 'idle'); if (onEnd) onEnd(true); };
+    u.onerror = function () { speaking = false; mascot('error'); if (onEnd) onEnd(false, 'Speech failed to start. Try Chrome or Edge.'); };
     currentUtterance = u; speaking = true; synth.speak(u);
   }
-  function stop() { if (synth) { try { synth.cancel(); } catch (e) {} } speaking = false; }
+  function stop() { if (synth) { try { synth.cancel(); } catch (e) {} } speaking = false; mascot('idle'); }
   function pause() { if (synth && speaking) { try { synth.pause(); } catch (e) {} } }
   function resume() { if (synth) { try { synth.resume(); } catch (e) {} } }
   function setRate(r) { rate = r; }
