@@ -20,18 +20,22 @@
   }
   // iOS / Safari quirk: getVoices() is empty on first call; the voices
   // only arrive later via the voiceschanged event. Speaking before they
-  // arrive fails silently, so wait for them (at most ~1.2s), then speak
-  // anyway with the default voice if none arrived.
+  // arrive fails silently, so wait for them (at most ~1.2s).
+  // The callback receives true when at least one voice is available.
+  // An environment with NO voices at all (some in-app browsers) must
+  // never be spoken to: the utterance never progresses, onend never
+  // fires, and the app would sit "speaking" forever.
   function ensureVoices(cb) {
-    if (!synth) { cb(); return; }
-    if (voicesReady || (synth.getVoices() || []).length) { voicesReady = true; cb(); return; }
+    if (!synth) { cb(false); return; }
+    if ((synth.getVoices() || []).length) { voicesReady = true; cb(true); return; }
     voicesWaiters.push(cb);
     var done = false;
     function fire() {
       if (done) return; done = true;
-      voicesReady = true;
+      var has = (synth.getVoices() || []).length > 0;
+      if (has) voicesReady = true;
       var w = voicesWaiters; voicesWaiters = [];
-      w.forEach(function (f) { try { f(); } catch (e) {} });
+      w.forEach(function (f) { try { f(has); } catch (e) {} });
     }
     try { synth.addEventListener('voiceschanged', fire); } catch (e) {}
     setTimeout(fire, 1200);
@@ -41,11 +45,20 @@
   function speak(text, onEnd, afterState) {
     if (!synth) { mascot('error'); if (onEnd) onEnd(false, 'Voice is not available in this browser. Try Chrome or Safari. The text below still works.'); return; }
     var tk = ++speakToken;
-    ensureVoices(function () {
+    ensureVoices(function (hasVoices) {
       if (tk !== speakToken) return; // a newer tap / Stop replaced this one
+      // No usable voice: do NOT call speak() — the utterance would hang
+      // forever with no onend. Fail fast, mascot back to idle.
+      if (!hasVoices || (synth.getVoices() || []).length === 0) {
+        speaking = false; mascot('idle');
+        if (onEnd) onEnd(false, 'Voice is not available in this browser. Try Chrome or Safari. The text below still works.');
+        return;
+      }
       speakNow(text, onEnd, afterState, tk);
     });
   }
+  var watchdog = null; // fires if a started utterance never ends
+  function clearWatchdog() { if (watchdog) { clearTimeout(watchdog); watchdog = null; } }
   function speakNow(text, onEnd, afterState, tk) {
     // iOS quirk: a fresh speak() right after cancel() gets cancelled too,
     // so stop first and let the cancel settle before speaking.
@@ -69,21 +82,46 @@
         if (onEnd) onEnd(false, 'Voice did not start. Try Chrome or Safari. The text below still works.');
         return;
       }
+      // One callback, ever, for this utterance. onend, onerror and the
+      // watchdog all go through finish(), so a hang can never double-fire.
+      var finished = false;
+      function finish(ok, msg) {
+        if (finished) return; finished = true;
+        clearWatchdog();
+        speaking = false;
+        if (onEnd) onEnd(ok, msg);
+      }
       u.onstart = function () { mascot('speaking'); };
-      u.onend = function () { speaking = false; mascot(afterState || 'idle'); if (onEnd) onEnd(true); };
+      u.onend = function () { mascot(afterState || 'idle'); finish(true); };
       u.onerror = function (ev) {
-        speaking = false; mascot('error');
         // 'canceled' / 'interrupted' means the user pressed Stop, or a new
-        // Listen tap replaced this one — not a failure, so stay quiet.
-        if (u._stopped || (ev && (ev.error === 'canceled' || ev.error === 'interrupted'))) { if (onEnd) onEnd(true); return; }
-        if (onEnd) onEnd(false, 'Voice did not start. Try Chrome or Safari. The text below still works.');
+        // Listen tap replaced this one, or navigation stopped the speech —
+        // not a failure, so stay quiet and stay idle.
+        if (u._stopped || (ev && (ev.error === 'canceled' || ev.error === 'interrupted'))) { mascot(afterState || 'idle'); finish(true); return; }
+        mascot('error');
+        finish(false, 'Voice did not start. Try Chrome or Safari. The text below still works.');
       };
       currentUtterance = u; speaking = true; mascot('thinking');
-      try { synth.speak(u); } catch (e) { speaking = false; mascot('error'); if (onEnd) onEnd(false, 'Voice did not start. Try Chrome or Safari. The text below still works.'); }
+      try { synth.speak(u); } catch (e) { mascot('error'); finish(false, 'Voice did not start. Try Chrome or Safari. The text below still works.'); return; }
+      // Watchdog: if the utterance starts but never ends (no voice
+      // progressing, no error), force-stop instead of staying "speaking"
+      // forever. Estimate from the text at 150 words/minute, +15s buffer.
+      var words = (text || '').trim().split(/\s+/).filter(function (w) { return w; }).length;
+      var secs = Math.min(180, Math.max(20, Math.round(words / 150 * 60) + 15));
+      clearWatchdog();
+      watchdog = setTimeout(function () {
+        if (finished || tk !== speakToken) return;
+        // Mark finished first so the cancel's own onend/onerror cannot
+        // fire a second callback.
+        finished = true; clearWatchdog();
+        stop(); // cancels the utterance, resets mascot to idle
+        if (onEnd) onEnd(false, 'The voice did not finish. Try tapping Listen again, or read the text above.');
+      }, secs * 1000);
     }, delay);
   }
   function stop() {
     speakToken++;
+    clearWatchdog();
     if (currentUtterance) { try { currentUtterance._stopped = true; } catch (e) {} }
     if (synth) { try { synth.cancel(); } catch (e) {} }
     speaking = false; currentUtterance = null; mascot('idle');
