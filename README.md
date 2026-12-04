@@ -72,7 +72,21 @@ reference Ankit saved). Everything else follows the same tokens.
   explanation in the lesson itself; form errors show next to the form.
 - One clear next step per screen, one primary button per screen.
 - All lessons are open. Done / up-next / open states come from
-  saved progress — nothing is locked.
+  saved progress — nothing is locked. The Learn path is the
+  step-by-step route; **Course — all topics** (top of Learn, and
+  under More) lists all 36 modules by section with no gating at all —
+  open any lesson, quiz or video. A lesson opened from Course returns
+  to Course; one opened from Learn returns to Learn.
+- Best videos play inside the lesson: a tap-to-play preview loads
+  the player only when tapped. Videos with a checked watch link embed
+  (24 entries); playlist-only entries (13) keep the plain link card.
+- Every tap plays one quiet click sound; tabs play their own tick,
+  CHECK plays the correct / wrong sound, and nothing ever plays two
+  sounds at once. Sound is on by default; the toggle mutes it.
+- The tutor speaks with the device's own voice. If voices are not
+  loaded yet (iOS / Safari), the app waits briefly for them; if voice
+  is not available at all, it says so in plain words in the lesson
+  and the text still works. No ElevenLabs, no server.
 - XP: correct answer +10, lesson done at 80%+ +20, video watched +15,
   quest +10, flashcard +5, focus session +15, mock finished +30.
   Level = 1 + floor(XP / 200).
@@ -80,7 +94,7 @@ reference Ankit saved). Everything else follows the same tokens.
   to length. They are not real past papers.
 - CAT 2027 dates are estimates until announced. Dates the learner
   edits themselves are never overwritten by the daily refresh.
-- Video links: 21 checked watch links, 16 playlist + position only.
+- Video links: 24 checked watch links, 13 playlist + position only.
   No watch link is ever invented.
 
 ## Setup (already done on the live site)

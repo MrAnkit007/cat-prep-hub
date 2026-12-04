@@ -178,6 +178,12 @@ th{font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.5px;c
 .video-card{border:2px solid var(--border);border-radius:16px;padding:16px;background:var(--surface2);margin:12px 0}
 .video-card h4{margin:0 0 8px;font-size:16px;color:var(--heading)}
 .video-card h4 .icon{color:var(--red);width:24px;height:24px}
+.video-embed{position:relative;width:100%;aspect-ratio:16/9;margin:12px 0 0;border-radius:12px;overflow:hidden;background:var(--surface2)}
+.video-embed iframe{width:100%;height:100%;border:0;display:block}
+.video-facade{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:var(--surface2)}
+.video-facade img{width:100%;height:100%;object-fit:cover;display:block}
+.video-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.video-play .icon{width:28px;height:28px}
 .kuki-row{display:flex;gap:16px;align-items:flex-start}
 .mascot-wrap{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;border-radius:50%;background:var(--green-soft);border:3px solid var(--green);padding:4px;overflow:hidden}
 .mascot-wrap.small{width:36px;height:36px;border-width:2px}

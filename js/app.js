@@ -3,7 +3,7 @@
 (function () {
   var D = window.CAT_DATA, S = window.CatStore, T = window.CatTutor, M = window.CatMath;
   var main = document.getElementById('main');
-  var currentTab = 'learn', currentModule = null;
+  var currentTab = 'learn', currentModule = null, lessonOrigin = 'learn';
   var lesson = null, mockState = null;
   var pomInterval = null, pomLeft = 25 * 60, pomMode = 'focus';
 
@@ -46,6 +46,7 @@
     { id: 'tools', label: 'Tools', icon: 'timer' }
   ];
   var MORE = [
+    { id: 'course', label: 'Course — all topics', icon: 'book-open' },
     { id: 'start', label: 'Start Here', icon: 'compass' },
     { id: 'colleges', label: 'Colleges', icon: 'landmark' },
     { id: 'deadlines', label: 'Dates', icon: 'calendar' },
@@ -69,6 +70,7 @@
     });
   }
   function openMore() {
+    if (fb() && fb().tab) fb().tab();
     var sh = document.getElementById('moreSheet');
     document.getElementById('moreSheetCard').innerHTML = '<h2>More</h2>' + MORE.map(function (n) { return '<button class="side-btn" data-tab="' + n.id + '">' + ic(n.icon) + esc(n.label) + '</button>'; }).join('') +
       '<button class="btn secondary block" id="moreClose">Close</button>';
@@ -111,16 +113,17 @@
       '<p class="muted">' + done + ' of 36 lessons done</p></div>' +
       '<div class="rail-card"><h3>Today</h3>' + qs.map(function (q) {
         return '<div class="quest-row' + (q.done ? ' done' : '') + '">' + ic(q.done ? 'check-circle' : 'square') + '<span style="flex:1">' + esc(q.text) + '</span>' +
-          (q.done && !q.claimed ? '<button class="btn secondary" style="min-height:40px;padding:8px 12px;margin:0" onclick="CatApp.claimQuest(\'' + q.id + '\')">Claim +10</button>' : (q.claimed ? '<span class="pill pill-green">Done</span>' : '')) + '</div>';
+          (q.done && !q.claimed ? '<button class="btn secondary" data-no-tap style="min-height:40px;padding:8px 12px;margin:0" onclick="CatApp.claimQuest(\'' + q.id + '\')">Claim +10</button>' : (q.claimed ? '<span class="pill pill-green">Done</span>' : '')) + '</div>';
       }).join('') + '</div>' +
       (nd ? '<div class="rail-card"><h3>Next date</h3><p><b>' + esc(nd.exam) + ' — ' + esc(nd.event) + '</b><br><span class="muted">' + esc(nd.date) + (nd.estimate ? ' • Estimate' : '') + '</span></p><button class="btn secondary" onclick="CatApp.tab(\'deadlines\')">All dates</button></div>' : '');
   }
 
   function showTab(t) {
     if (t !== currentTab && fb() && fb().tab) fb().tab();
-    currentTab = t; currentModule = null; lesson = null; mockState = null;
+    currentTab = t; currentModule = null; lesson = null; mockState = null; lessonOrigin = 'learn';
     renderNav(); renderHUD(); renderRail();
     if (t === 'learn') renderLearn();
+    else if (t === 'course') renderCourse();
     else if (t === 'start') renderStart();
     else if (t === 'mocks') renderMocks();
     else if (t === 'revise') renderRevise();
@@ -144,7 +147,7 @@
   function renderLearn() {
     if (currentModule) { renderModule(currentModule); return; }
     var done = Object.values(S.state.modules).filter(function (x) { return x.completed; }).length;
-    var html = '<div class="path-wrap"><div class="path-legend"><span><i class="dot dot-done"></i>Done</span><span><i class="dot dot-current"></i>Up next</span><span><i class="dot dot-open"></i>Open</span><span>' + done + ' / 36 done</span></div>';
+    var html = '<div class="path-wrap"><div class="card"><p class="muted">Open any lesson — nothing is locked.</p><button class="btn secondary block" onclick="CatApp.tab(\'course\')">' + ic('book-open') + ' Course — all topics</button></div><div class="path-legend"><span><i class="dot dot-done"></i>Done</span><span><i class="dot dot-current"></i>Up next</span><span><i class="dot dot-open"></i>Open</span><span>' + done + ' / 36 done</span></div>';
     var idx = 0;
     ['QA', 'VARC', 'DILR'].forEach(function (sec) {
       var mods = D.modules.filter(function (m) { return m.section === sec; });
@@ -172,17 +175,52 @@
     refreshMascot();
   }
 
+  // ---- Course: every module open, no locks, same lesson flow ----
+  function renderCourse() {
+    var done = Object.values(S.state.modules).filter(function (x) { return x.completed; }).length;
+    var html = '<div class="card"><h2>Course — all topics</h2><p class="muted">' + done + ' of 36 done · Open any lesson — nothing is locked.</p>' +
+      '<p><button class="btn secondary" onclick="CatApp.tab(\'learn\')">Back to Learn path</button></p></div>';
+    ['QA', 'VARC', 'DILR'].forEach(function (sec) {
+      var mods = D.modules.filter(function (m) { return m.section === sec; });
+      var secDone = mods.filter(function (m) { return (S.state.modules[m.id] || {}).completed; }).length;
+      var sub = sec === 'QA' ? 'Numbers, algebra, geometry' : sec === 'VARC' ? 'Reading and verbal' : 'Data and logic';
+      html += '<div class="unit-banner unit-' + sec + '"><h2>' + sec + '</h2><p>' + sub + '</p><div class="unit-meta"><span>' + secDone + ' / ' + mods.length + ' done</span></div></div>';
+      html += '<div class="card">' + mods.map(function (m) {
+        var p = S.state.modules[m.id] || {};
+        var status = p.completed ? (p.mastery || 0) + '% · Done' : ((p.mastery || 0) > 0 ? (p.mastery || 0) + '% · Started' : 'Not started');
+        return '<div class="mock-row"><b>' + esc(m.title) + '</b><span class="muted">' + esc(m.level) + ' · ' + esc(m.time) + '<br>' + status + '</span><button class="btn" onclick="CatApp.openCourseModule(\'' + m.id + '\')">Open</button></div>';
+      }).join('') + '</div>';
+    });
+    main.innerHTML = html;
+    refreshMascot();
+  }
+
+  function ytId(url) {
+    if (!url) return null;
+    var m = url.match(/[?&]v=([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+
   function videoCard(m) {
     var vs = m.videos || (m.video ? [m.video] : []);
-    return vs.map(function (v) {
+    return vs.map(function (v, vi) {
       var watched = !!S.state.videos[m.id];
+      var id = ytId(v.url);
+      // Tap-to-play facade: the iframe loads only when tapped, so 36
+      // modules never load 36 players at once. Playlist-only entries
+      // (no single video id) keep the plain link card — never guess an id.
+      var embed = id ? '<div class="video-embed" id="ve-' + m.id + '-' + vi + '">' +
+        '<button type="button" class="video-facade" data-vid="' + id + '" onclick="CatApp.playVideo(this)" aria-label="Play video: ' + esc(v.title) + '">' +
+        '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy">' +
+        '<span class="video-play">' + ic('play') + '</span></button></div>' : '';
       return '<div class="video-card"><h4>' + ic('play-circle') + ' Best video</h4><b>' + esc(v.title) + '</b><br><span class="muted">' + esc(v.channel) + ' • ' + esc(v.duration || 'Duration not listed') + '</span><br>' +
         (v.start ? '<span class="pill">' + ic('play') + ' Start: ' + esc(v.start) + '</span> ' : '') +
         (v.verified ? '<span class="pill pill-green">' + ic('check-circle') + ' Checked link</span>' : '<span class="pill pill-amber">' + ic('alert-triangle') + ' Playlist + position only</span>') +
-        '<br><span class="muted">' + esc(v.why || '') + '</span><br>' +
-        '<a class="btn secondary" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + ic('external-link') + 'Watch</a> ' +
+        '<br><span class="muted">' + esc(v.why || '') + '</span>' + embed +
+        (id ? '<br><a href="' + esc(v.url) + '" target="_blank" rel="noopener">Open on YouTube</a> ' :
+          '<br><a class="btn secondary" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + ic('external-link') + 'Watch</a> ') +
         (watched ? '<span class="pill pill-green">' + ic('check-circle') + ' Watched</span>' :
-          '<button class="btn secondary" onclick="CatApp.watchVideo(\'' + m.id + '\',\'' + esc(v.url).replace(/'/g, '') + '\')">' + ic('check') + 'Watched (+15 XP)</button>') + '</div>';
+          '<button class="btn secondary" data-no-tap onclick="CatApp.watchVideo(\'' + m.id + '\',\'' + esc(v.url).replace(/'/g, '') + '\')">' + ic('check') + 'Watched (+15 XP)</button>') + '</div>';
     }).join('');
   }
 
@@ -196,7 +234,7 @@
       '<div class="progress"><i id="lessonProg" style="width:0%"></i></div>' +
       '<span class="hearts" id="lessonHearts"></span></div>' +
       '<div class="lesson-body" id="lessonBody"></div>' +
-      '<div class="lesson-footer"><button class="btn" id="lessonBtn" type="button">Check</button></div>';
+      '<div class="lesson-footer"><button class="btn" id="lessonBtn" type="button" data-no-tap>Check</button></div>';
     renderLessonBody();
     refreshMascot();
   }
@@ -275,6 +313,7 @@
   function boxEl() { return document.getElementById('quizBox'); }
   function nextQuiz() {
     if (!lesson) return;
+    if (fb()) fb().click(); // CONTINUE tap — the result sound already played on CHECK
     if (lesson.hearts <= 0) { renderModule(lesson.m.id); return; }
     lesson.idx++; lesson.selected = -1; lesson.phase = 'answer';
     if (lesson.idx >= lesson.qs.length) { finishLesson(); return; }
@@ -310,6 +349,7 @@
       (lesson.mastered ? '<p style="text-align:center"><b>80% or more — lesson complete.</b></p>' : '<p style="text-align:center">80% completes a lesson. Read the formula again and retry.</p>') +
       (function () {
         var doneCount = Object.values(S.state.modules).filter(function (x) { return x.completed; }).length;
+        if (lessonOrigin === 'course') return '<p style="text-align:center">' + doneCount + ' of 36 lessons done • Back to the course list</p>';
         var nxt = nextModule();
         if (!lesson.mastered) return '<p style="text-align:center">' + doneCount + ' of 36 lessons done • Retry: ' + esc(lesson.m.title) + '</p>';
         return '<p style="text-align:center">' + doneCount + ' of 36 lessons done' + (nxt ? ' • Next up: ' + esc(nxt.title) : ' • All 36 done') + '</p>';
@@ -317,7 +357,11 @@
     if (btn) {
       btn.textContent = 'Continue';
       btn.disabled = false;
-      btn.onclick = function () { var nxt = nextModule(); if (nxt) { currentModule = nxt.id; renderModule(nxt.id); } else { currentModule = null; renderLearn(); } };
+      btn.onclick = function () {
+        if (fb()) fb().click();
+        if (lessonOrigin === 'course') { currentModule = null; renderCourse(); return; }
+        var nxt = nextModule(); if (nxt) { currentModule = nxt.id; renderModule(nxt.id); } else { currentModule = null; renderLearn(); }
+      };
     }
     var footer = document.querySelector('.lesson-footer');
     if (footer && !document.getElementById('reviewBtn')) {
@@ -360,7 +404,7 @@
       '<div class="answer-grid" id="mockTiles">' + q.o.map(function (o, i) {
         return '<button class="answer-tile" data-i="' + i + '" onclick="CatApp.pickMock(' + i + ')">' + M.renderMath(o) + '</button>';
       }).join('') + '</div><div id="mockFeedback"></div></div></div>' +
-      '<div class="lesson-footer"><button class="btn" id="mockBtn" type="button" disabled>Check</button></div>';
+      '<div class="lesson-footer"><button class="btn" id="mockBtn" type="button" data-no-tap disabled>Check</button></div>';
     var btn = document.getElementById('mockBtn');
     btn.onclick = checkMock;
   }
@@ -381,7 +425,7 @@
     }
     if (fbEl) fbEl.innerHTML = '<p class="muted">' + M.renderMath(q.e) + '</p>';
     st.phase = 'feedback';
-    if (btn) { btn.textContent = 'Continue'; btn.disabled = false; btn.onclick = function () { st.idx++; st.selected = -1; st.phase = 'answer'; renderMockRun(); }; }
+    if (btn) { btn.textContent = 'Continue'; btn.disabled = false; btn.onclick = function () { if (fb()) fb().click(); st.idx++; st.selected = -1; st.phase = 'answer'; renderMockRun(); }; }
   }
   function renderMockDone() {
     var st = mockState;
@@ -408,7 +452,7 @@
     var box = document.getElementById('flashBox');
     if (box && due.length) {
       var c = due[0];
-      box.innerHTML = '<div class="flash" onclick="CatApp.flipFlash()">' + M.renderMath(c.front) + '<small>Tap to see the answer</small></div><div id="flashAns" class="hidden"><p><b>' + M.renderMath(c.back) + '</b></p><button class="btn secondary" onclick="CatApp.rateFlash(\'' + c.id + '\',0)">Again</button> <button class="btn secondary" onclick="CatApp.rateFlash(\'' + c.id + '\',1)">Hard</button> <button class="btn" onclick="CatApp.rateFlash(\'' + c.id + '\',2)">Good</button> <button class="btn secondary" onclick="CatApp.rateFlash(\'' + c.id + '\',3)">Easy</button></div>';
+      box.innerHTML = '<div class="flash" onclick="CatApp.flipFlash()">' + M.renderMath(c.front) + '<small>Tap to see the answer</small></div><div id="flashAns" class="hidden"><p><b>' + M.renderMath(c.back) + '</b></p><button class="btn secondary" data-no-tap onclick="CatApp.rateFlash(\'' + c.id + '\',0)">Again</button> <button class="btn secondary" data-no-tap onclick="CatApp.rateFlash(\'' + c.id + '\',1)">Hard</button> <button class="btn" data-no-tap onclick="CatApp.rateFlash(\'' + c.id + '\',2)">Good</button> <button class="btn secondary" data-no-tap onclick="CatApp.rateFlash(\'' + c.id + '\',3)">Easy</button></div>';
     } else if (box) box.innerHTML = '<p class="muted">Nothing due. Come back tomorrow.</p>';
   }
 
@@ -459,21 +503,33 @@
   window.CatApp = {
     tab: showTab,
     renderHome: function () { renderHUD(); renderRail(); if (currentTab === 'learn' && !currentModule && !mockState) renderLearn(); },
-    backToLearn: function () { currentModule = null; lesson = null; renderLearn(); },
-    openModule: function (id) { currentModule = id; renderModule(id); },
+    backToLearn: function () { currentModule = null; lesson = null; if (lessonOrigin === 'course') renderCourse(); else renderLearn(); },
+    openModule: function (id) { lessonOrigin = 'learn'; currentModule = id; renderModule(id); },
+    openCourseModule: function (id) { lessonOrigin = 'course'; currentModule = id; renderModule(id); },
+    playVideo: function (btn) {
+      var id = btn.getAttribute('data-vid');
+      if (!id) return;
+      var wrap = btn.parentNode;
+      var fr = document.createElement('iframe');
+      fr.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      fr.title = 'Best video';
+      fr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+      fr.allowFullscreen = true;
+      fr.setAttribute('frameborder', '0');
+      wrap.innerHTML = '';
+      wrap.appendChild(fr);
+    },
     pickQuiz: function (i) {
       if (!lesson || lesson.phase !== 'answer') return;
       lesson.selected = i;
       document.querySelectorAll('#quizBox .answer-tile').forEach(function (t) { t.classList.toggle('selected', parseInt(t.dataset.i, 10) === i); });
       var btn = document.getElementById('lessonBtn'); if (btn) btn.disabled = false;
-      if (fb()) fb().click();
     },
     pickMock: function (i) {
       if (!mockState || mockState.phase !== 'answer') return;
       mockState.selected = i;
       document.querySelectorAll('#mockTiles .answer-tile').forEach(function (t) { t.classList.toggle('selected', parseInt(t.dataset.i, 10) === i); });
       var btn = document.getElementById('mockBtn'); if (btn) btn.disabled = false;
-      if (fb()) fb().click();
     },
     watchVideo: function (moduleId, url) {
       S.saveVideoWatch(moduleId, url); S.addXp(15, 'video_watched', moduleId); refreshChrome();
@@ -494,9 +550,17 @@
     speakModule: function () {
       var m = D.modules.find(function (x) { return x.id === currentModule; }); if (!m) return;
       var r = document.getElementById('rateSel'); if (r) T.setRate(parseFloat(r.value));
-      T.speak(T.explain(m), function (ok, msg) { var el = document.getElementById('speakMsg'); if (el && !ok) el.textContent = 'Couldn’t load the tutor — try again'; });
+      var el = document.getElementById('speakMsg');
+      if (el) el.textContent = 'Speaking…';
+      T.speak(T.explain(m), function (ok, msg) {
+        var e2 = document.getElementById('speakMsg');
+        if (!e2) return;
+        // Show the real reason, not a generic error — the tutor's message
+        // already says what to do in plain words.
+        e2.textContent = ok ? '' : (msg || 'Voice is not available right now. The text above still works.');
+      });
     },
-    stopSpeak: function () { T.stop(); },
+    stopSpeak: function () { T.stop(); var el = document.getElementById('speakMsg'); if (el) el.textContent = ''; },
     showFormula: function () {
       var el = document.getElementById('lessonFormula');
       if (!el) return;
@@ -568,9 +632,20 @@
   var soundBtn = document.getElementById('soundBtn');
   if (soundBtn) soundBtn.addEventListener('click', function () { if (fb()) { var m = fb().toggleMute(); if (!m) fb().click(); } syncSoundBtn(); });
   syncSoundBtn();
+  // One quiet tap sound for every tap. Elements that play their own sound
+  // (tabs, CHECK / CONTINUE, quest claim, video watched, flashcard rating,
+  // sound toggle, sign-in) carry data-no-tap and are skipped, so no tap
+  // ever plays two sounds at once.
   document.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('button.btn:not(.secondary):not(.icon-only)') : null;
-    if (b && fb()) fb().click();
+    if (!fb()) return;
+    var t = e.target && e.target.closest ? e.target.closest('button, a, .flash') : null;
+    if (!t) return;
+    if (t.closest('[data-no-tap]')) return;
+    if (t.hasAttribute && t.hasAttribute('data-tab')) return; // nav: tab() already plays
+    if (t.classList && (t.classList.contains('auth-mode-btn') || t.classList.contains('auth-alt'))) return; // tab() already plays
+    var oc = t.getAttribute && t.getAttribute('onclick');
+    if (oc && oc.indexOf('CatApp.tab(') !== -1) return; // tab() already plays
+    fb().click();
   });
 
   // Hide the advanced setup box when already configured.

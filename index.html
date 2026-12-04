@@ -29,7 +29,7 @@
     <div class="topbar-inner">
       <a class="brand" href="#" onclick="CatApp.tab('learn');return false"><span class="mascot-wrap small"><wobnimo-mascot character="mochi" state="idle" style="width:36px;height:36px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="36" height="36"></span><span class="brand-name">CAT Prep Hub</span></a>
       <span class="hud" id="hud" aria-label="Your progress"></span>
-      <button class="btn secondary icon-only" id="soundBtn" type="button" aria-label="Sound on or off"><span data-icon="volume-2"></span></button>
+      <button class="btn secondary icon-only" id="soundBtn" type="button" data-no-tap aria-label="Sound on or off"><span data-icon="volume-2"></span></button>
       <button class="btn secondary icon-only" id="themeBtn" type="button" aria-label="Light or dark"><span data-icon="moon"></span></button>
       <button class="btn secondary icon-only hidden" id="logoutBtn" type="button" aria-label="Log out"><span data-icon="log-out"></span></button>
     </div>
@@ -62,7 +62,7 @@
       <div id="authPass2Wrap" class="hidden"><label class="auth-field"><span class="auth-label"><span data-icon="lock"></span>Confirm password</span><input id="authPass2" type="password" placeholder="Type the same password again" autocomplete="new-password"></label></div>
     </div>
     <p id="authHint" class="auth-hint">Log in with the email and password you signed up with.</p>
-    <button class="btn auth-submit" id="authSubmit" type="button">Log in</button>
+    <button class="btn auth-submit" id="authSubmit" type="button" data-no-tap>Log in</button>
     <button class="auth-alt" id="authAlt" type="button">Forgot your password? Use a magic link instead</button>
     <details id="supabaseSetup"><summary>Advanced setup (already done)</summary>
       <label>Project URL <input id="cfgUrl" placeholder="https://your-project-url" autocomplete="off"></label>
