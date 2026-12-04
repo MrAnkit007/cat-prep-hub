@@ -5,13 +5,14 @@
 // login/signup/magic link and sync keep working — offline the app falls
 // back to its existing localStorage mode. js/config.js is also network-only
 // (it is generated at build time from Vercel env vars and may be rotated).
-var CACHE = 'cat-prep-hub-v1';
+var CACHE = 'cat-prep-hub-v3';
 var SHELL = [
   './',
   'index.html',
   'manifest.webmanifest',
   'css/style.css',
   'js/app.js',
+  'js/math.js',
   'js/data.js',
   'js/feedback.js',
   'js/icons.js',

@@ -8,8 +8,8 @@
 // Speaking is a looped "speaking" state driven by Web Speech events, NOT
 // true phoneme lip-sync — Web Speech gives onstart/onend only, no audio.
 // Requires WebGL2. If the CDN or WebGL2 fails, the static Kuki SVG
-// (assets/kuki.svg, kept on disk) is shown instead and the tutor still
-// works with text + Web Speech. No API key, no server.
+// If it fails, the static Kuki picture (assets/kuki.svg, kept on disk)
+// is used and the tutor still works with text and voice.
 (function () {
   var STATES = ['idle', 'listening', 'thinking', 'speaking', 'working', 'celebrating', 'error', 'surprised', 'sad', 'sleeping'];
   var current = 'idle', ready = false, fallback = false, flashTimer = null, speaking = false;
@@ -58,7 +58,7 @@
       setTimeout(function () {
         if (!window.customElements || !customElements.get('wobnimo-mascot')) showFallback();
         else showMascot();
-      }, 4000);
+      }, 1500);
       return;
     }
     showMascot();
@@ -102,7 +102,7 @@
       if (!webgl2()) { set('error'); showFallback(); return; }
       if (!window.customElements || !customElements.get('wobnimo-mascot')) showFallback();
       else showMascot();
-    }, 4000);
+    }, 1500);
   });
 
   window.CatMascot = {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CAT Prep Hub — Akash | CAT 2027</title>
-<meta name="description" content="All-in-one free CAT preparation hub: Start Here guide, 36 modules with best videos, mocks, revision, Pomodoro, XP and streaks.">
+<meta name="description" content="CAT preparation hub: 36 lessons, mocks, revision, timer, colleges and dates. CAT 2027.">
 <meta name="theme-color" content="#58cc02">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,37 +12,45 @@
 <meta name="apple-mobile-web-app-title" content="CAT Prep">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="css/style.css">
-<!-- Icons: inline SVG, Lucide style (MIT, https://lucide.dev) — see js/icons.js. No icon CDN, API or key. -->
-<!-- Mascot: Wobnimo (MIT, https://github.com/Pouryaak/wobnimo), character Mochi, CDN. No key. If it fails, js/mascot.js shows the static Kuki SVG instead. -->
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/wobnimo@0.2/dist/wobnimo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<!-- Confetti: canvas-confetti 1.9.4, ISC licence, ~4-6 KB gz. Optional: if it fails, sounds still work and nothing throws. -->
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
-<script src="js/config.js" onerror="/* config.js is optional; use Settings tab instead */"></script>
+<script src="js/config.js" onerror="/* optional config; use Settings instead */"></script>
 </head>
 <body>
-<header>
-  <div class="header-inner">
-  <span class="mascot-wrap"><wobnimo-mascot character="mochi" state="idle" style="width:44px;height:44px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="44" height="44"></span>
-  <h1>CAT Prep Hub <span>Akash • CAT 2027 • Guwahati • Free, all-in-one</span></h1>
-  <span style="flex:1"></span>
-  <button class="btn secondary" id="soundBtn" type="button" aria-label="Toggle sound"><span data-icon="volume-2"></span><span id="soundLabel">Sound</span></button>
-  <button class="btn secondary" id="themeBtn" type="button"><span data-icon="moon"></span><span id="themeLabel">Dark</span></button>
-  <button class="btn secondary" id="logoutBtn" type="button" style="display:none"><span data-icon="log-out"></span>Log out</button>
-  </div>
-</header>
-
-<!-- Login / sign-up: one mode at a time, picked with the tabs above the form.
-     Log in: email + password. Sign up: email + password + confirm password.
-     Magic link: email only, no password field. App is protected, no data
-     until you log in. -->
-<section id="authScreen" style="max-width:520px;margin:24px auto;padding:0 14px">
-  <div class="card auth-card">
-    <div class="auth-hero"><span class="mascot-wrap"><wobnimo-mascot character="mochi" state="idle" style="width:56px;height:56px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="56" height="56"></span>
-      <div><h2 id="authTitle">Welcome back</h2><p class="muted">One account per learner. Your progress, XP, streaks, mocks and mistakes sync across phone and laptop through Supabase.</p></div>
+<div id="appShell" class="hidden">
+  <header id="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" onclick="CatApp.tab('learn');return false"><span class="mascot-wrap small"><wobnimo-mascot character="mochi" state="idle" style="width:36px;height:36px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="36" height="36"></span><span class="brand-name">CAT Prep Hub</span></a>
+      <span class="hud" id="hud" aria-label="Your progress"></span>
+      <button class="btn secondary icon-only" id="soundBtn" type="button" aria-label="Sound on or off"><span data-icon="volume-2"></span></button>
+      <button class="btn secondary icon-only" id="themeBtn" type="button" aria-label="Light or dark"><span data-icon="moon"></span></button>
+      <button class="btn secondary icon-only hidden" id="logoutBtn" type="button" aria-label="Log out"><span data-icon="log-out"></span></button>
     </div>
-    <div class="auth-modes" role="tablist" aria-label="Log in, sign up, or magic link">
+  </header>
+  <div id="layout">
+    <nav id="sidebar" aria-label="Sections"></nav>
+    <main id="main" tabindex="-1"></main>
+    <aside id="rail" aria-label="Today"></aside>
+  </div>
+  <nav id="bottomnav" aria-label="Sections"></nav>
+  <div id="moreSheet" class="sheet hidden" role="dialog" aria-label="More sections">
+    <div class="sheet-card" id="moreSheetCard"></div>
+  </div>
+</div>
+
+<section id="authScreen" class="hidden">
+  <div class="card auth-card">
+    <div class="auth-hero"><span class="mascot-wrap large"><wobnimo-mascot character="mochi" state="idle" style="width:56px;height:56px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="56" height="56"></span>
+      <div><h2 id="authTitle">Welcome back</h2><p class="muted" id="authSub">Kuki is here to help you get ready for CAT 2027.</p></div>
+    </div>
+    <div class="auth-modes" role="tablist" aria-label="Log in, sign up, or sign in with a link">
       <button type="button" class="auth-mode-btn active" data-auth-mode="login" role="tab"><span data-icon="log-in"></span>Log in</button>
       <button type="button" class="auth-mode-btn" data-auth-mode="signup" role="tab"><span data-icon="user-plus"></span>Sign up</button>
       <button type="button" class="auth-mode-btn" data-auth-mode="magic" role="tab"><span data-icon="mail"></span>Magic link</button>
@@ -56,33 +64,17 @@
     <p id="authHint" class="auth-hint">Log in with the email and password you signed up with.</p>
     <button class="btn auth-submit" id="authSubmit" type="button">Log in</button>
     <button class="auth-alt" id="authAlt" type="button">Forgot your password? Use a magic link instead</button>
-    <p class="muted" id="supabaseNote">Supabase not set up yet? The app still works offline (progress saved on this device only). Add your Supabase URL + anon key in Settings after logging in — or before, below.</p>
-    <details id="supabaseSetup"><summary>Advanced — Supabase setup (already done)</summary>
-      <label>Supabase URL <input id="cfgUrl" placeholder="https://YOUR-PROJECT.supabase.co"></label>
-      <label>Anon key <input id="cfgKey" placeholder="YOUR-ANON-KEY-HERE"></label>
+    <details id="supabaseSetup"><summary>Advanced setup (already done)</summary>
+      <label>Project URL <input id="cfgUrl" placeholder="https://your-project-url" autocomplete="off"></label>
+      <label>Key <input id="cfgKey" placeholder="Paste your key here" autocomplete="off"></label>
       <button class="btn secondary" id="saveCfgBtn" type="button">Save in this browser</button>
-      <p class="muted">Anon key is safe to expose in a public client — it is protected by Row Level Security. NEVER paste the service_role key anywhere in this app or repo.</p>
+      <p class="muted">Saved on this device only. Never paste a secret key here.</p>
     </details>
   </div>
 </section>
 
-<div id="app" class="hidden">
-<nav id="tabs" aria-label="Sections">
-  <button data-tab="home" class="nav-btn active"><span data-icon="home"></span>Home</button>
-  <button data-tab="start" class="nav-btn"><span data-icon="compass"></span>Start Here</button>
-  <button data-tab="learn" class="nav-btn"><span data-icon="graduation-cap"></span>Learn</button>
-  <button data-tab="mocks" class="nav-btn"><span data-icon="clipboard-list"></span>Mocks</button>
-  <button data-tab="revise" class="nav-btn"><span data-icon="refresh-cw"></span>Revise</button>
-  <button data-tab="tools" class="nav-btn"><span data-icon="timer"></span>Tools</button>
-  <button data-tab="colleges" class="nav-btn"><span data-icon="landmark"></span>Colleges</button>
-  <button data-tab="resources" class="nav-btn"><span data-icon="link"></span>Resources</button>
-  <button data-tab="deadlines" class="nav-btn"><span data-icon="calendar"></span>Dates</button>
-  <button data-tab="settings" class="nav-btn"><span data-icon="settings"></span>Settings</button>
-</nav>
-<main id="main"></main>
-</div>
-
 <script src="js/icons.js"></script>
+<script src="js/math.js"></script>
 <script src="js/data.js"></script>
 <script src="js/supabase.js"></script>
 <script src="js/storage.js"></script>
