@@ -346,17 +346,26 @@
   async function authAction(kind) {
     var email = document.getElementById('authEmail').value.trim();
     var pass = document.getElementById('authPass').value;
-    if (!email || !pass) { showAuth('Enter an email and a password (at least 6 characters).'); return; }
+    // Magic link is passwordless: email only. Log in / sign up need a password.
+    if (!email) { showAuth('Enter your email first.'); return; }
+    if (kind !== 'magic' && (!pass || pass.length < 6)) { showAuth('Enter a password of at least 6 characters.'); return; }
+    // Show progress and stop double-clicks: previously the button gave no
+    // feedback while the link was being sent, so it looked like nothing happened.
+    var btns = ['loginBtn', 'signupBtn', 'magicBtn'].map(function (id) { return document.getElementById(id); });
+    btns.forEach(function (b) { if (b) b.disabled = true; });
+    if (kind === 'magic') showAuth('Sending magic link to ' + email + ' — please wait…');
+    if (kind === 'signup') showAuth('Creating your account — please wait…');
     try {
       var r;
       if (kind === 'signup') r = await window.CatSupabase.signUp(email, pass);
       else if (kind === 'magic') r = await window.CatSupabase.sendMagicLink(email);
       else r = await window.CatSupabase.signIn(email, pass);
-      if (r.error) { showAuth(r.error.message); return; }
-      if (kind === 'signup') { showAuth('Account created. Check your email to confirm, then log in.'); return; }
-      if (kind === 'magic') { showAuth('Magic link sent — check your email.'); return; }
+      if (r.error) { showAuth('Could not do that: ' + r.error.message); return; }
+      if (kind === 'signup') { showAuth('Account created. Now check your email (' + email + ') and click the confirmation link, then come back here and tap Log in with the same password. Check Spam if you do not see it.'); return; }
+      if (kind === 'magic') { showAuth('Magic link sent to ' + email + '. Open your email and tap the link — it logs you straight in, no password needed. It expires in 1 hour. Check Spam if you do not see it.'); return; }
       showApp(r.data.user);
     } catch (e) { showAuth(e.message || 'Supabase is not set up yet. Add your URL and anon key in Settings, or use the app offline — see README.'); }
+    finally { btns.forEach(function (b) { if (b) b.disabled = false; }); }
   }
   document.getElementById('loginBtn').addEventListener('click', function () { authAction('login'); });
   document.getElementById('signupBtn').addEventListener('click', function () { authAction('signup'); });
@@ -366,6 +375,10 @@
   // If not configured, the auth screen still shows, with offline use explained.
   (async function boot() {
     window.CatSupabase.init();
+    // When a magic-link / confirmation link lands back here, Supabase
+    // picks up the session from the URL — show the app as soon as it does,
+    // instead of leaving the user staring at the login screen.
+    try { window.CatSupabase.onAuthChange(function (u) { if (u) showApp(u); }); } catch (e) { /* auth not configured */ }
     var user = await window.CatSupabase.getUser();
     if (user) showApp(user); else showAuth('');
   })();
