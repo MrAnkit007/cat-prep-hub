@@ -64,6 +64,13 @@ reference Ankit saved). Everything else follows the same tokens.
   (Zeigarnik + Goal Gradient): every lesson ends with "N of 36 done"
   and the next lesson one tap away. Primary actions are 48–56px,
   full-width, at the bottom of the thumb's reach (Fitts's Law).
+- Re-audited 4 Dec 2026 (batch): `rgba()` values live only as
+  `:root` tokens, inline styles replaced by classes (`.center`,
+  `.btn.small`, `.quest-row>span`, `.rate-sel`, `.mascot-inline`),
+  Dates has a loading state, and the desktop bottom-nav hide was
+  fixed — its base `display:flex` rule came after the media query
+  and won, so the hide now sits in a media block at the end of the
+  file. Verified at 390px and 1280px, light and dark.
 
 ## Rules the app follows
 
@@ -86,7 +93,43 @@ reference Ankit saved). Everything else follows the same tokens.
 - The tutor speaks with the device's own voice. If voices are not
   loaded yet (iOS / Safari), the app waits briefly for them; if voice
   is not available at all, it says so in plain words in the lesson
-  and the text still works. No ElevenLabs, no server.
+  and the text still works. No ElevenLabs, no server. If a voice
+  starts but never finishes, a watchdog (text length / 150 words per
+  minute + 15 s, clamped 20–180 s) stops it and says to tap Listen
+  again. Leaving a lesson always stops speech. Settings has a
+  **Test sound** row so the user can check in 2 seconds whether
+  sound works on their phone.
+- **About CAT** (under More) is the guide: what CAT is, exam format,
+  how to prepare, section strategy, motivation, time management,
+  12-month and 6-month plans, exam-day checklist, application
+  timeline. Section cards, short rows, no wall of text.
+- **Cheat sheets** (Revise, and a button inside every lesson): one
+  tight card per module — its formula, the 3 tricks that matter, the
+  2 common mistakes. **Master cheat sheet** (top of the Revise
+  cheat-sheet card) has all speed tricks in one place: fast
+  multiplication, percentages, divisibility, squares and cubes 1–30,
+  fraction–decimal–percent. Every trick is checked — squares and
+  cubes are generated, not typed.
+- **Ask Kuki** (under More) is the tutor screen: type a doubt in
+  plain words and Kuki answers from the app's own lessons —
+  keyword + topic matching, client-side only, no server, no key.
+  It shows the formula, the matching tricks, and one worked
+  example, with Listen and Open lesson. If no lesson matches, it
+  says so plainly and suggests what to ask. It never invents
+  an answer.
+- **Floating Pomodoro**: when a focus or break session is running,
+  a small pill sits above the bottom nav (bottom-right on desktop),
+  shows Focus/Break + the live countdown, keeps counting across
+  tabs, and tapping it opens the Tools timer. When no session is
+  running, nothing floats. Tools keeps the full controls.
+- Content: all 36 modules checked — 2 questions fixed
+  (a malformed Number Systems stem; a Coordinate Geometry question
+  that repeated the 3-4-5 idea), 1 formula made concrete
+  (Functions & Graphs), 1 flashcard fixed, 54 explanations expanded
+  to step-by-step workings. 72 questions total, 2 per module.
+  All 36 `tex` formulas render through KaTeX with 0 errors, and
+  the render guard keeps sentence text out of maths mode (no
+  word-soup like "Area of a circle" in italics).
 - XP: correct answer +10, lesson done at 80%+ +20, video watched +15,
   quest +10, flashcard +5, focus session +15, mock finished +30.
   Level = 1 + floor(XP / 200).

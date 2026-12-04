@@ -47,7 +47,8 @@
   ];
   var MORE = [
     { id: 'course', label: 'Course — all topics', icon: 'book-open' },
-    { id: 'start', label: 'Start Here', icon: 'compass' },
+    { id: 'start', label: 'About CAT', icon: 'compass' },
+    { id: 'tutor', label: 'Ask Kuki', icon: 'message-circle' },
     { id: 'colleges', label: 'Colleges', icon: 'landmark' },
     { id: 'deadlines', label: 'Dates', icon: 'calendar' },
     { id: 'resources', label: 'Resources', icon: 'link' },
@@ -70,6 +71,7 @@
     });
   }
   function openMore() {
+    if (T) T.stop(); // opening the More sheet leaves the lesson view
     if (fb() && fb().tab) fb().tab();
     var sh = document.getElementById('moreSheet');
     document.getElementById('moreSheetCard').innerHTML = '<h2>More</h2>' + MORE.map(function (n) { return '<button class="side-btn" data-tab="' + n.id + '">' + ic(n.icon) + esc(n.label) + '</button>'; }).join('') +
@@ -112,19 +114,21 @@
       '<p class="muted">' + xpIntoLevel() + ' / 200 XP to Level ' + (level() + 1) + '</p>' +
       '<p class="muted">' + done + ' of 36 lessons done</p></div>' +
       '<div class="rail-card"><h3>Today</h3>' + qs.map(function (q) {
-        return '<div class="quest-row' + (q.done ? ' done' : '') + '">' + ic(q.done ? 'check-circle' : 'square') + '<span style="flex:1">' + esc(q.text) + '</span>' +
-          (q.done && !q.claimed ? '<button class="btn secondary" data-no-tap style="min-height:40px;padding:8px 12px;margin:0" onclick="CatApp.claimQuest(\'' + q.id + '\')">Claim +10</button>' : (q.claimed ? '<span class="pill pill-green">Done</span>' : '')) + '</div>';
+        return '<div class="quest-row' + (q.done ? ' done' : '') + '">' + ic(q.done ? 'check-circle' : 'square') + '<span>' + esc(q.text) + '</span>' +
+          (q.done && !q.claimed ? '<button class="btn secondary small" data-no-tap onclick="CatApp.claimQuest(\'' + q.id + '\')">Claim +10</button>' : (q.claimed ? '<span class="pill pill-green">Done</span>' : '')) + '</div>';
       }).join('') + '</div>' +
       (nd ? '<div class="rail-card"><h3>Next date</h3><p><b>' + esc(nd.exam) + ' — ' + esc(nd.event) + '</b><br><span class="muted">' + esc(nd.date) + (nd.estimate ? ' • Estimate' : '') + '</span></p><button class="btn secondary" onclick="CatApp.tab(\'deadlines\')">All dates</button></div>' : '');
   }
 
   function showTab(t) {
+    if (T) T.stop(); // leaving a lesson must never leave Kuki "speaking"
     if (t !== currentTab && fb() && fb().tab) fb().tab();
     currentTab = t; currentModule = null; lesson = null; mockState = null; lessonOrigin = 'learn';
     renderNav(); renderHUD(); renderRail();
     if (t === 'learn') renderLearn();
     else if (t === 'course') renderCourse();
     else if (t === 'start') renderStart();
+    else if (t === 'tutor') renderTutor();
     else if (t === 'mocks') renderMocks();
     else if (t === 'revise') renderRevise();
     else if (t === 'tools') renderTools();
@@ -254,13 +258,13 @@
     var vis = T.visualFor(m);
     var html = '<div class="card" id="lessonFormula"><h2>' + esc(m.title) + '</h2>' +
       '<p><span class="pill">' + m.section + '</span> <span class="pill">' + esc(m.level) + '</span> <span class="pill">' + esc(m.time) + '</span></p>' +
-      '<p>' + esc(m.objective) + '</p>' + M.formula(m) + videoCard(m) + '</div>';
-    html += '<div class="card"><h3><span class="mascot-wrap" style="vertical-align:-12px"><wobnimo-mascot character="mochi" state="idle" style="width:44px;height:44px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="44" height="44"></span> Kuki explains</h3>' +
+      '<p>' + esc(m.objective) + '</p>' + M.formula(m) + '<p><button class="btn secondary small" data-no-tap onclick="CatApp.openCheat(\'' + m.id + '\',\'lesson\')">Cheat sheet</button></p>' + videoCard(m) + '</div>';
+    html += '<div class="card"><h3><span class="mascot-wrap mascot-inline"><wobnimo-mascot character="mochi" state="idle" style="width:44px;height:44px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="44" height="44"></span> Kuki explains</h3>' +
       '<p>' + esc(T.explain(m)) + '</p>' +
       '<div class="bar-visual">' + vis.bars.map(function (b) { return '<i style="height:' + Math.max(10, Math.min(100, b)) + '%"></i>'; }).join('') + '</div>' +
       '<p class="muted">' + esc(vis.label) + '</p>' +
-      '<p><button class="btn secondary" onclick="CatApp.speakModule()">' + ic('volume-2') + 'Listen</button> <button class="btn secondary" onclick="CatApp.stopSpeak()">' + ic('pause') + 'Stop</button> ' +
-      '<select id="rateSel" style="width:auto;display:inline-block"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select> ' +
+      '<p><button class="btn secondary" id="speakBtn" onclick="CatApp.speakModule()">' + ic('volume-2') + 'Listen</button> <button class="btn secondary" onclick="CatApp.stopSpeak()">' + ic('pause') + 'Stop</button> ' +
+      '<select id="rateSel" class="rate-sel"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select> ' +
       '<span id="speakMsg" class="muted"></span></p></div>';
     html += '<div class="card"><h3>Practice — ' + lesson.qs.length + ' questions</h3><div id="quizBox"></div><div id="quizFeedback"></div></div>';
     body.innerHTML = html;
@@ -346,19 +350,20 @@
       '<div class="stat-cards"><div class="stat-card"><span class="num">' + lesson.correct + '/' + lesson.qs.length + '</span><span class="lbl">Correct</span></div>' +
       '<div class="stat-card"><span class="num">+' + lesson.xp + '</span><span class="lbl">XP earned</span></div>' +
       '<div class="stat-card"><span class="num">' + lesson.hearts + '</span><span class="lbl">Hearts left</span></div></div>' +
-      (lesson.mastered ? '<p style="text-align:center"><b>80% or more — lesson complete.</b></p>' : '<p style="text-align:center">80% completes a lesson. Read the formula again and retry.</p>') +
+      (lesson.mastered ? '<p class="center"><b>80% or more — lesson complete.</b></p>' : '<p class="center">80% completes a lesson. Read the formula again and retry.</p>') +
       (function () {
         var doneCount = Object.values(S.state.modules).filter(function (x) { return x.completed; }).length;
-        if (lessonOrigin === 'course') return '<p style="text-align:center">' + doneCount + ' of 36 lessons done • Back to the course list</p>';
+        if (lessonOrigin === 'course') return '<p class="center">' + doneCount + ' of 36 lessons done • Back to the course list</p>';
         var nxt = nextModule();
-        if (!lesson.mastered) return '<p style="text-align:center">' + doneCount + ' of 36 lessons done • Retry: ' + esc(lesson.m.title) + '</p>';
-        return '<p style="text-align:center">' + doneCount + ' of 36 lessons done' + (nxt ? ' • Next up: ' + esc(nxt.title) : ' • All 36 done') + '</p>';
+        if (!lesson.mastered) return '<p class="center">' + doneCount + ' of 36 lessons done • Retry: ' + esc(lesson.m.title) + '</p>';
+        return '<p class="center">' + doneCount + ' of 36 lessons done' + (nxt ? ' • Next up: ' + esc(nxt.title) : ' • All 36 done') + '</p>';
       })();
     if (btn) {
       btn.textContent = 'Continue';
       btn.disabled = false;
       btn.onclick = function () {
         if (fb()) fb().click();
+        if (T) T.stop(); // never carry speech into the next lesson
         if (lessonOrigin === 'course') { currentModule = null; renderCourse(); return; }
         var nxt = nextModule(); if (nxt) { currentModule = nxt.id; renderModule(nxt.id); } else { currentModule = null; renderLearn(); }
       };
@@ -383,6 +388,7 @@
     function mockRow(m) { return '<div class="mock-row"><b>' + esc(m.name) + '</b><span class="muted">' + m.q + ' questions • ' + m.min + ' min</span><button class="btn" onclick="CatApp.startMock(\'' + m.id + '\')">Start</button></div>'; }
   }
   function startMock(id) {
+    if (T) T.stop();
     var def = D.mocks.find(function (x) { return x.id === id; });
     var pool = D.questions.slice().sort(function () { return Math.random() - 0.5; });
     var qs = []; while (qs.length < def.q) qs = qs.concat(pool);
@@ -434,7 +440,7 @@
       '<div class="stat-cards"><div class="stat-card"><span class="num">' + st.correct + '</span><span class="lbl">Correct</span></div>' +
       '<div class="stat-card"><span class="num">' + st.wrong + '</span><span class="lbl">Wrong</span></div>' +
       '<div class="stat-card"><span class="num">' + (st.qs.length - st.correct - st.wrong) + '</span><span class="lbl">Skipped</span></div></div>' +
-      '<p style="text-align:center">Check your Mistake Book today — note the 3 topics that cost you most.</p>' +
+      '<p class="center">Check your Mistake Book today — note the 3 topics that cost you most.</p>' +
       '<button class="btn block" onclick="CatApp.endMock()">Back to mocks</button>';
     S.saveAttempt('mock', { mock_id: st.def.id, mock_type: st.def.type, score: score, total: st.qs.length * 3, correct: st.correct, wrong: st.wrong, unattempted: st.qs.length - st.correct - st.wrong, time_seconds: Math.round((Date.now() - st.started) / 1000) });
     S.addXp(30, 'mock', st.def.id); refreshChrome();
@@ -447,7 +453,13 @@
   function renderRevise() {
     var due = D.flashcards.filter(function (c) { var s = S.state.flashcards[c.id]; return !s || !s.due || s.due <= new Date().toISOString().slice(0, 10); });
     main.innerHTML = '<div class="card"><h2>Revise</h2><p>' + due.length + ' cards due today. Again = tomorrow, Hard = 3 days, Good = 7 days, Easy = 30 days.</p><div id="flashBox"></div></div>' +
-      '<div class="card"><h2>Formula sheets</h2>' + D.modules.map(function (m) { return '<p><b>' + esc(m.title) + ':</b></p>' + M.formula(m); }).join('') + '</div>' +
+      '<div class="card"><h2>Cheat sheets</h2><p>One tight card per topic — formulas, tricks, common mistakes.</p>' +
+      '<button class="btn block" onclick="CatApp.openMasterCheat()">Master cheat sheet</button>' +
+      ['QA', 'VARC', 'DILR'].map(function (sec) {
+        return '<h3>' + sec + '</h3>' + D.modules.filter(function (m) { return m.section === sec; }).map(function (m) {
+          return '<div class="mock-row"><div><b>' + esc(m.title) + '</b></div><button class="btn secondary small" data-no-tap onclick="CatApp.openCheat(\'' + m.id + '\',\'revise\')">Open</button></div>';
+        }).join('');
+      }).join('') + '</div>' +
       '<div class="card"><h2>Mistake Book (' + S.state.mistakes.length + ')</h2>' + (S.state.mistakes.length ? S.state.mistakes.slice(0, 20).map(function (m) { return '<p>' + ic('x') + ' ' + M.renderMath(m.q) + '<br><span class="muted">Correct: ' + M.renderMath(m.correct || '') + ' • You said: ' + M.renderMath(m.mine || '') + '</span></p>'; }).join('') : '<p class="muted">No mistakes yet. Wrong answers land here on their own.</p>') + '</div>';
     var box = document.getElementById('flashBox');
     if (box && due.length) {
@@ -456,21 +468,190 @@
     } else if (box) box.innerHTML = '<p class="muted">Nothing due. Come back tomorrow.</p>';
   }
 
+
+  // ---- Cheat sheets ----
+  var cheatOrigin = 'revise';
+  var cheatSavedHtml = null;
+  function renderCheatSheet(id) {
+    var m = D.modules.find(function (x) { return x.id === id; });
+    if (!m) return;
+    var ch = D.cheats[id] || { tricks: [], mistakes: [] };
+    main.innerHTML = '<p><button class="btn secondary small" onclick="CatApp.backFromCheat()">' + ic('arrow-left') + 'Back</button></p>' +
+      '<div class="card"><h2>' + esc(m.title) + ' — cheat sheet</h2><p><span class="pill">' + m.section + '</span></p>' + M.formula(m) + '</div>' +
+      '<div class="card"><h2>Tricks that matter</h2>' + ch.tricks.map(function (t) { return '<div class="step-row">' + ic('check-circle') + '<div>' + M.renderMath(t) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="card"><h2>Common mistakes</h2>' + ch.mistakes.map(function (t) { return '<div class="step-row warn">' + ic('alert-triangle') + '<div>' + M.renderMath(t) + '</div></div>'; }).join('') + '</div>' +
+      '<button class="btn block" onclick="CatApp.openModule(\'' + m.id + '\')">Open lesson</button>';
+    window.scrollTo(0, 0);
+  }
+  function renderMasterCheat() {
+    main.innerHTML = '<p><button class="btn secondary small" onclick="CatApp.backFromCheat()">' + ic('arrow-left') + 'Back</button></p>' +
+      '<div class="card"><h2>Master cheat sheet</h2><p>Every shortcut in one place. All of them checked.</p></div>' +
+      D.masterCheat.map(function (sec) {
+        var rows = sec.items.map(function (it) {
+          if (it.length > 200) return '<p class="muted">' + esc(it) + '</p>';
+          return '<div class="step-row">' + ic('check-circle') + '<div>' + M.renderMath(it) + '</div></div>';
+        }).join('');
+        return '<div class="card"><h2>' + esc(sec.title) + '</h2>' + rows + '</div>';
+      }).join('');
+    window.scrollTo(0, 0);
+  }
+
+  // ---- Tutor (Ask Kuki) — matches doubts to the app's own content ----
+  var TUTOR_CHIPS = ['How do I find compound interest?', 'What is the shortcut for 47 × 53?', 'Explain para jumbles', 'How do I solve seating arrangement?'];
+  var TUTOR_STOP = ['how', 'do', 'i', 'find', 'what', 'is', 'the', 'a', 'an', 'for', 'of', 'to', 'in', 'me', 'explain', 'tell', 'about', 'solve', 'calculate', 'work', 'out', 'please', 'can', 'you', 'my', 'with', 'and', 'or', 'on', 'at', 'by', 'give', 'show', 'get', 'know'];
+  var TUTOR_SYN = { compound: 'qa-si-ci', ci: 'qa-si-ci', interest: 'qa-si-ci', jumbles: 'va-pj', para: 'va-pj', seating: 'di-seat', arrangement: 'di-seat', blood: 'di-blood', relation: 'di-blood', relations: 'di-blood', probability: 'qa-prob', permutation: 'qa-pc', combination: 'qa-pc', venn: 'di-venn', cubes: 'di-cubes', cube: 'di-cubes', percentage: 'qa-percent', percentages: 'qa-percent', profit: 'qa-pl', loss: 'qa-pl', mixture: 'qa-mix', mixtures: 'qa-mix', ratio: 'qa-ratio', log: 'qa-log', logs: 'qa-log', logarithm: 'qa-log', logarithms: 'qa-log', function: 'qa-func', functions: 'qa-func', inequality: 'qa-ineq', progressions: 'qa-prog', progression: 'qa-prog', triangles: 'qa-tri', triangle: 'qa-tri', circles: 'qa-circ', circle: 'qa-circ', mensuration: 'qa-mens', coordinate: 'qa-coord', geometry: 'qa-tri', vocabulary: 'va-vocab', vocab: 'va-vocab', reasoning: 'va-cr', critical: 'va-cr', tables: 'di-tables', table: 'di-tables', charts: 'di-charts', chart: 'di-charts', puzzles: 'di-puzzles', puzzle: 'di-puzzles', games: 'di-games', game: 'di-games', speed: 'qa-tsd', distance: 'qa-tsd', average: 'qa-mix', alligation: 'qa-mix', number: 'qa-num', numbers: 'qa-num', inference: 'va-rc-inf', tone: 'va-rc-tone', summary: 'va-ps', odd: 'va-ooo' };
+  var TUTOR_PHRASES = [['time speed distance', 'qa-tsd'], ['time and work', 'qa-tw'], ['compound interest', 'qa-si-ci'], ['simple interest', 'qa-si-ci'], ['para jumbles', 'va-pj'], ['seating arrangement', 'di-seat'], ['blood relation', 'di-blood'], ['blood relations', 'di-blood'], ['profit and loss', 'qa-pl'], ['profit loss', 'qa-pl'], ['number system', 'qa-num'], ['reading comprehension', 'va-rc-inf'], ['critical reasoning', 'va-cr'], ['time management', 'qa-tw']];
+  var tutorAnswerText = '';
+  function tutorMatch(q) {
+    var raw = q.toLowerCase();
+    for (var i = 0; i < TUTOR_PHRASES.length; i++) {
+      if (raw.indexOf(TUTOR_PHRASES[i][0]) !== -1) {
+        var pm = D.modules.find(function (x) { return x.id === TUTOR_PHRASES[i][1]; });
+        if (pm) return { kind: 'module', module: pm, tokens: [] };
+      }
+    }
+    var mult = raw.match(/(\d+)\s*[x×*]\s*(\d+)/);
+    if (mult && /shortcut|fast|multiply|trick|quick|easier/.test(raw)) return { kind: 'master', section: 'Fast multiplication' };
+    if (/numbers ending in 5/.test(raw)) return { kind: 'master', section: 'Fast multiplication' };
+    if (/divisib/.test(raw)) return { kind: 'master', section: 'Divisibility' };
+    if ((/square/.test(raw) || /cube/.test(raw)) && /1-30|1 to 30|list|table|memor/.test(raw)) return { kind: 'master', section: /cube/.test(raw) ? 'Cubes 1–30' : 'Squares 1–30' };
+    if (/fraction.*percent|percent.*fraction|convert/.test(raw)) return { kind: 'master', section: 'Fraction, decimal, percent' };
+    var tokens = raw.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1 && TUTOR_STOP.indexOf(w) === -1; });
+    var best = null, bestScore = 0;
+    D.modules.forEach(function (m) {
+      var score = 0;
+      tokens.forEach(function (t) {
+        if (TUTOR_SYN[t] === m.id) score += 5;
+        if (m.title.toLowerCase().indexOf(t) !== -1) score += 3;
+        var ch = D.cheats[m.id] || { tricks: [], mistakes: [] };
+        ch.tricks.forEach(function (tr) { if (tr.toLowerCase().indexOf(t) !== -1) score += 2; });
+        if (m.objective.toLowerCase().indexOf(t) !== -1) score += 1;
+        if (m.formula.toLowerCase().indexOf(t) !== -1) score += 1;
+      });
+      if (score > bestScore) { bestScore = score; best = m; }
+    });
+    if (best && bestScore >= 3) return { kind: 'module', module: best, tokens: tokens };
+    return null;
+  }
+  function renderTutorAnswer(res) {
+    var box = document.getElementById('tutorAnswer');
+    if (!box) return;
+    if (!res) {
+      tutorAnswerText = '';
+      box.innerHTML = '<div class="card"><h3>I don’t have that one yet</h3><p>Try asking about one of these:</p><p>' + TUTOR_CHIPS.map(function (c) { return '<button class="btn secondary small" data-no-tap onclick="CatApp.tutorChip(\'' + c + '\')">' + esc(c) + '</button>'; }).join(' ') + '</p></div>';
+      return;
+    }
+    if (res.kind === 'master') {
+      var sec = D.masterCheat.find(function (x) { return x.title === res.section; });
+      tutorAnswerText = sec ? sec.title + '. ' + sec.items.join(' ') : '';
+      box.innerHTML = '<div class="card"><h3>' + esc(sec.title) + '</h3>' +
+        sec.items.map(function (it) {
+          if (it.length > 200) return '<p class="muted">' + esc(it) + '</p>';
+          return '<div class="step-row">' + ic('check-circle') + '<div>' + M.renderMath(it) + '</div></div>';
+        }).join('') +
+        '<p><button class="btn secondary" id="tutorSpeakBtn" onclick="CatApp.tutorSpeak()">' + ic('volume-2') + 'Listen</button> <button class="btn secondary" onclick="CatApp.openMasterCheat()">Open master cheat sheet</button></p></div>';
+      return;
+    }
+    var m = res.module, ch = D.cheats[m.id] || { tricks: [], mistakes: [] };
+    var qs = D.questions.filter(function (q) { return q.m === m.id; });
+    var rel = ch.tricks.filter(function (tr) { return res.tokens.some(function (t) { return tr.toLowerCase().indexOf(t) !== -1; }); });
+    var show = (rel.length ? rel : ch.tricks).slice(0, 3);
+    tutorAnswerText = m.title + '. ' + m.formula + '. ' + show.join(' ');
+    box.innerHTML = '<div class="card"><h3>' + esc(m.title) + '</h3><p><span class="pill">' + m.section + '</span></p>' + M.formula(m) +
+      '<h3>Tricks that matter</h3>' + show.map(function (tr) { return '<div class="step-row">' + ic('check-circle') + '<div>' + M.renderMath(tr) + '</div></div>'; }).join('') +
+      (qs.length ? '<h3>Try this</h3><p>' + M.renderMath(qs[0].q) + '</p><p class="muted">' + M.renderMath(qs[0].e) + '</p>' : '') +
+      '<p><button class="btn secondary" id="tutorSpeakBtn" onclick="CatApp.tutorSpeak()">' + ic('volume-2') + 'Listen</button> <button class="btn secondary" onclick="CatApp.openModule(\'' + m.id + '\')">Open lesson</button></p></div>';
+  }
+  function renderTutor() {
+    main.innerHTML = '<div class="card"><h2>Ask Kuki</h2><p>Type a doubt in plain words. Kuki answers from the lessons in this app — nothing made up.</p>' +
+      '<p><input id="tutorInput" type="text" placeholder="e.g. how do I find compound interest" autocomplete="off"></p>' +
+      '<p><button class="btn" onclick="CatApp.askTutor()">Ask</button></p>' +
+      '<p>' + TUTOR_CHIPS.map(function (c) { return '<button class="btn secondary small" data-no-tap onclick="CatApp.tutorChip(\'' + c + '\')">' + esc(c) + '</button>'; }).join(' ') + '</p></div>' +
+      '<div id="tutorAnswer"></div>';
+    var inp = document.getElementById('tutorInput');
+    if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') CatApp.askTutor(); });
+    window.scrollTo(0, 0);
+  }
+
+  // ---- Floating Pomodoro ----
+  var pomActive = false;
+  function syncFloatPom() {
+    var el = document.getElementById('floatPom');
+    if (!el) return;
+    if (!pomActive || pomLeft <= 0) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    el.innerHTML = ic('timer') + (pomMode === 'break' ? 'Break ' : 'Focus ') + fmtTime(Math.max(0, pomLeft));
+  }
+
   // ---- Tools ----
   function renderTools() {
-    main.innerHTML = '<div class="card"><h2>Focus timer</h2><div class="timer" id="pomTime">' + fmtTime(pomLeft) + '</div><p style="text-align:center"><button class="btn" onclick="CatApp.pomStart(25)">25 min focus</button> <button class="btn" onclick="CatApp.pomStart(50)">50 min focus</button> <button class="btn secondary" onclick="CatApp.pomStart(5)">5 min break</button> <button class="btn secondary" onclick="CatApp.pomStop()">Stop</button></p><p class="muted" style="text-align:center">A finished focus session gives +15 XP.</p></div>' +
+    main.innerHTML = '<div class="card"><h2>Focus timer</h2><div class="timer" id="pomTime">' + fmtTime(pomLeft) + '</div><p class="center"><button class="btn" onclick="CatApp.pomStart(25)">25 min focus</button> <button class="btn" onclick="CatApp.pomStart(50)">50 min focus</button> <button class="btn secondary" onclick="CatApp.pomStart(5)">5 min break</button> <button class="btn secondary" onclick="CatApp.pomStop()">Stop</button></p><p class="muted center">A finished focus session gives +15 XP.</p></div>' +
       '<div class="card"><h2>Your progress</h2><p>' + S.state.xp + ' XP • Level ' + level() + ' • ' + S.state.streak + '-day streak • ' + S.state.pomodoros.length + ' focus sessions</p></div>';
   }
 
-  // ---- Start Here ----
+  // ---- About CAT ----
   function renderStart() {
     main.innerHTML =
-      '<div class="card"><h2>What is CAT?</h2><p><b>CAT = Common Admission Test.</b> A computer test run by the IIMs, for MBA admission. Guwahati is a test city. It tests speed, accuracy and calm under time pressure — not school memorisation.</p><p><b>Who can apply?</b> A bachelor’s degree with 50% marks (45% for SC/ST/PwD). Final-year students can apply. No age limit, no attempt limit.</p><p><b>Percentile, simply:</b> 99 percentile means you scored better than 99% of test-takers. Colleges shortlist by percentile, then interview. 90 opens IIT Guwahati; 99+ opens the old IIMs.</p></div>' +
-      '<div class="card"><h2>Exam format — 120 minutes</h2><table><tr><th>Section</th><th>Questions</th><th>Time</th></tr><tr><td>VARC — Verbal &amp; Reading</td><td>24</td><td>40 min</td></tr><tr><td>DILR — Data &amp; Logic</td><td>22</td><td>40 min</td></tr><tr><td>QA — Quant</td><td>22</td><td>40 min</td></tr><tr><td><b>Total</b></td><td><b>68</b></td><td><b>120 min</b></td></tr></table><p><b>Marks:</b> 204 total (68 × 3). MCQ +3 / −1, type-in answers +3 / 0. You cannot switch sections — when 40 minutes end, that section locks. 2024–2026 used 68 questions; 2021–2023 used 66.</p></div>' +
-      '<div class="card"><h2>How to prepare — 3 phases</h2><p><b>Phase 1 — Foundation (Dec 2026 – Mar 2027):</b> finish all 36 lessons in Learn. One video + practice questions per lesson. No mocks yet.</p><p><b>Phase 2 — Practice (Apr – Jul 2027):</b> sectional mocks, past-paper-pattern papers, Mistake Book every Sunday. Speed + accuracy, not just knowing the topic.</p><p><b>Phase 3 — Mocks &amp; revision (Aug – Nov 2027):</b> 1 full mock a week, then 2 a week in November. Analyse every mock the same day.</p></div>' +
-      '<div class="card"><h2>Section strategy</h2><p><b>VARC</b> — read daily, 30 min. RC first, then verbal. <b>DILR</b> — one set a day, draw a table, never guess. <b>QA</b> — formulas on flashcards, 20 questions a day, timed.</p></div>' +
-      '<div class="card"><h2>Time management</h2><p><b>Daily (3–4 hrs):</b> 6–7am VARC reading • 10–11am QA lesson • 4–5pm DILR set • 8–9pm revision + flashcards. Focus 25 min / break 5 min, or 50 / 10 for mocks.</p><p><b>In the exam (40 min / section):</b> VARC — 8 min per RC passage. DILR — pick 3 easy sets first, 12 min each, skip the hard set. QA — easy questions first, 2 min each. A question over 3 min: skip it. Skipped costs 0, a wrong MCQ costs −1.</p></div>' +
-      '<div class="card"><h2>12-month plan</h2><p><b>Dec–Mar</b> foundation (36 lessons) • <b>Apr–May</b> sectional mocks + past papers • <b>Jun–Jul</b> speed + weak topics • <b>Aug–Sep</b> 1 full mock a week • <b>Oct</b> 2 mocks a week • <b>Nov</b> final revision, light study the last 3 days.</p><p><b>Exam day:</b> admit card (printed) + photo ID • reach 90 min early • no phone or watch in the hall • water, light breakfast • first 2 minutes: scan the section, mark easy questions.</p><p class="muted">CAT 2027 dates are estimates until announced. Official site: iimcat.ac.in.</p></div>';
+      '<div class="complete-hero"><h2>About CAT</h2><p>The one guide to read first — then start learning.</p></div>' +
+      '<div class="stat-cards"><div class="stat-card"><span class="num">68</span><span class="lbl">Questions</span></div>' +
+      '<div class="stat-card"><span class="num">120</span><span class="lbl">Minutes</span></div>' +
+      '<div class="stat-card"><span class="num">204</span><span class="lbl">Marks</span></div></div>' +
+      '<button class="btn block" onclick="CatApp.tab(\'learn\')">Start learning</button>' +
+      '<div class="card"><h2>What is CAT?</h2>' +
+      '<p><b>CAT = Common Admission Test.</b> A computer test run by the IIMs, for MBA admission. Guwahati is a test city.</p>' +
+      '<p>It tests speed, accuracy and calm under time pressure — not school memorisation.</p>' +
+      '<p><b>Who can apply?</b> A bachelor’s degree with 50% marks (45% for SC/ST/PwD). Final-year students can apply. No age limit, no attempt limit.</p>' +
+      '<p><b>Percentile, simply:</b> 99 percentile means you scored better than 99% of test-takers. Colleges shortlist by percentile, then interview. 90 opens IIT Guwahati; 99+ opens the old IIMs.</p></div>' +
+      '<div class="card"><h2>Exam format</h2><table><tr><th>Section</th><th>Questions</th><th>Time</th></tr><tr><td>VARC — Verbal &amp; Reading</td><td>24</td><td>40 min</td></tr><tr><td>DILR — Data &amp; Logic</td><td>22</td><td>40 min</td></tr><tr><td>QA — Quant</td><td>22</td><td>40 min</td></tr><tr><td><b>Total</b></td><td><b>68</b></td><td><b>120 min</b></td></tr></table>' +
+      '<p><b>Marks:</b> 204 total (68 × 3). MCQ +3 / −1, type-in answers +3 / 0. You cannot switch sections — when 40 minutes end, that section locks. 2024–2026 used 68 questions; 2021–2023 used 66.</p></div>' +
+      '<div class="card"><h2>How to prepare</h2>' +
+      '<div class="step-row"><span class="step-num">1</span><div><b>Foundation — Dec 2026 to Mar 2027</b><span class="muted">Finish all 36 lessons in Learn. One video + practice questions per lesson. No mocks yet.</span></div></div>' +
+      '<div class="step-row"><span class="step-num">2</span><div><b>Practice — Apr to Jul 2027</b><span class="muted">Sectional mocks, past-paper-pattern papers, Mistake Book every Sunday. Speed + accuracy, not just knowing the topic.</span></div></div>' +
+      '<div class="step-row"><span class="step-num">3</span><div><b>Mocks &amp; revision — Aug to Nov 2027</b><span class="muted">1 full mock a week, then 2 a week in November. Analyse every mock the same day.</span></div></div></div>' +
+      '<div class="card"><h2>Section strategy</h2>' +
+      '<div class="step-row"><span class="pill pill-blue">VARC</span><div><b>Read daily, 30 min.</b><span class="muted"> RC first, then verbal.</span></div></div>' +
+      '<div class="step-row"><span class="pill pill-green">DILR</span><div><b>One set a day.</b><span class="muted"> Draw a table, never guess.</span></div></div>' +
+      '<div class="step-row"><span class="pill">QA</span><div><b>Formulas on flashcards.</b><span class="muted"> 20 questions a day, timed.</span></div></div></div>' +
+      '<div class="card"><h2>Stay motivated</h2>' +
+      '<div class="step-row">' + ic('flame') + '<div><b>Small steps every day beat one big day.</b><span class="muted"> One lesson, one video, one focus session — then stop.</span></div></div>' +
+      '<div class="step-row">' + ic('check-circle') + '<div><b>Keep the streak alive.</b><span class="muted"> Even 10 minutes counts. A missed day is fine; two in a row is the danger.</span></div></div>' +
+      '<div class="step-row">' + ic('refresh-cw') + '<div><b>Wrong answers are the syllabus.</b><span class="muted"> Every mistake lands in your Mistake Book — revise it every Sunday.</span></div></div></div>' +
+      '<div class="card"><h2>Time management</h2>' +
+      '<p><b>Daily (3–4 hrs):</b></p>' +
+      '<div class="step-row"><b>6–7am</b><span class="muted">VARC reading</span></div>' +
+      '<div class="step-row"><b>10–11am</b><span class="muted">QA lesson</span></div>' +
+      '<div class="step-row"><b>4–5pm</b><span class="muted">DILR set</span></div>' +
+      '<div class="step-row"><b>8–9pm</b><span class="muted">Revision + flashcards</span></div>' +
+      '<p>Focus 25 min / break 5 min, or 50 / 10 for mocks.</p>' +
+      '<p><b>In the exam (40 min / section):</b> VARC — 8 min per RC passage. DILR — pick 3 easy sets first, 12 min each, skip the hard set. QA — easy questions first, 2 min each. A question over 3 min: skip it. Skipped costs 0, a wrong MCQ costs −1.</p></div>' +
+      '<div class="card"><h2>12-month plan</h2>' +
+      '<div class="step-row"><b>Dec–Mar</b><span class="muted">Foundation — all 36 lessons</span></div>' +
+      '<div class="step-row"><b>Apr–May</b><span class="muted">Sectional mocks + past papers</span></div>' +
+      '<div class="step-row"><b>Jun–Jul</b><span class="muted">Speed + weak topics</span></div>' +
+      '<div class="step-row"><b>Aug–Sep</b><span class="muted">1 full mock a week</span></div>' +
+      '<div class="step-row"><b>Oct</b><span class="muted">2 mocks a week</span></div>' +
+      '<div class="step-row"><b>Nov</b><span class="muted">Final revision, light study the last 3 days</span></div></div>' +
+      '<div class="card"><h2>6-month plan</h2><p class="muted">Starting June 2027 — same exam, tighter schedule.</p>' +
+      '<div class="step-row"><b>Jun</b><span class="muted">Finish all 36 lessons, fast</span></div>' +
+      '<div class="step-row"><b>Jul</b><span class="muted">Sectional mocks + Mistake Book</span></div>' +
+      '<div class="step-row"><b>Aug</b><span class="muted">1 full mock a week</span></div>' +
+      '<div class="step-row"><b>Sep</b><span class="muted">2 mocks a week, fix weak topics</span></div>' +
+      '<div class="step-row"><b>Oct</b><span class="muted">2 mocks a week, timed sections</span></div>' +
+      '<div class="step-row"><b>Nov</b><span class="muted">Final revision, light study the last 3 days</span></div></div>' +
+      '<div class="card"><h2>Exam-day checklist</h2>' +
+      '<div class="step-row">' + ic('check-circle') + '<div><b>Admit card (printed) + photo ID</b></div></div>' +
+      '<div class="step-row">' + ic('check-circle') + '<div><b>Reach 90 min early</b></div></div>' +
+      '<div class="step-row">' + ic('check-circle') + '<div><b>No phone or watch in the hall</b></div></div>' +
+      '<div class="step-row">' + ic('check-circle') + '<div><b>Water, light breakfast</b></div></div>' +
+      '<div class="step-row">' + ic('check-circle') + '<div><b>First 2 minutes: scan the section, mark easy questions</b></div></div></div>' +
+      '<div class="card"><h2>Application timeline</h2><p class="muted">CAT 2027 dates are estimates until announced. Official site: iimcat.ac.in.</p>' +
+      '<div class="step-row"><b>Late Jul 2027</b><span class="muted">Notification released</span><span class="pill">Estimate</span></div>' +
+      '<div class="step-row"><b>Early Aug 2027</b><span class="muted">Registration opens</span><span class="pill">Estimate</span></div>' +
+      '<div class="step-row"><b>3rd week Sep 2027</b><span class="muted">Registration closes</span><span class="pill">Estimate</span></div>' +
+      '<div class="step-row"><b>Early Nov 2027</b><span class="muted">Admit card</span><span class="pill">Estimate</span></div>' +
+      '<div class="step-row"><b>Sun 28 Nov 2027</b><span class="muted">Exam day</span><span class="pill">Estimate</span></div>' +
+      '<div class="step-row"><b>2nd week Dec 2027</b><span class="muted">Result</span><span class="pill">Estimate</span></div>' +
+      '<div class="step-row"><b>Sun 3 Jan 2027</b><span class="muted">XAT 2027 exam</span></div></div>';
   }
 
   function renderColleges() {
@@ -482,6 +663,7 @@
       D.resources.map(function (r) { return '<p><span class="pill">' + esc(r.type) + '</span> <b><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.name) + '</a></b><br><span class="muted">' + esc(r.note) + '</span></p>'; }).join('') + '</div>';
   }
   async function renderDeadlines() {
+    main.innerHTML = '<div class="card"><h2>Dates</h2><p class="muted">Loading dates…</p></div>';
     var list = await S.fetchOfficialDeadlines();
     if (!list) list = D.deadlines;
     main.innerHTML = '<div class="card"><h2>Dates</h2><p class="muted">Last checked: ' + esc(D.meta.lastChecked) + ' • Official site: <a href="https://iimcat.ac.in" target="_blank" rel="noopener">iimcat.ac.in</a></p><table><tr><th>Exam</th><th>Event</th><th>Date</th><th>Source</th></tr>' +
@@ -492,6 +674,7 @@
   function renderSettings() {
     main.innerHTML = '<div class="card"><h2>Settings</h2><p>Signed in as: <b id="whoami">—</b></p>' +
       '<h3>Sound</h3><p><button class="btn secondary" id="soundToggleBtn" onclick="CatApp.toggleSound()">Turn sound off</button></p>' +
+      '<p><button class="btn secondary" data-no-tap onclick="CatApp.testSound()">Test sound</button> <span id="soundTestMsg" class="muted"></span></p>' +
       '<h3>Backup</h3><p><button class="btn secondary" onclick="CatApp.exportData()">Export my progress</button></p><textarea id="importBox" placeholder="Paste an exported backup here to import"></textarea><button class="btn secondary" onclick="CatApp.importData()">Import backup</button>' +
       '<h3>Advanced setup</h3><p class="muted">Project URL and key, saved in this browser only.</p>' +
       '<label>Project URL <input id="cfgUrl2" placeholder="https://your-project-url"></label><label>Key <input id="cfgKey2" placeholder="Paste your key here"></label><button class="btn" onclick="CatApp.saveCfg()">Save in this browser</button></div>';
@@ -503,8 +686,33 @@
   window.CatApp = {
     tab: showTab,
     renderHome: function () { renderHUD(); renderRail(); if (currentTab === 'learn' && !currentModule && !mockState) renderLearn(); },
-    backToLearn: function () { currentModule = null; lesson = null; if (lessonOrigin === 'course') renderCourse(); else renderLearn(); },
+    backToLearn: function () { if (T) T.stop(); currentModule = null; lesson = null; if (lessonOrigin === 'course') renderCourse(); else renderLearn(); },
     openModule: function (id) { lessonOrigin = 'learn'; currentModule = id; renderModule(id); },
+    openCheat: function (id, origin) { cheatOrigin = origin || 'revise'; if (T) T.stop(); if (cheatOrigin === 'lesson') cheatSavedHtml = main.innerHTML; renderCheatSheet(id); },
+    openMasterCheat: function () { cheatOrigin = 'revise'; if (T) T.stop(); renderMasterCheat(); },
+    backFromCheat: function () {
+      if (cheatOrigin === 'lesson' && cheatSavedHtml) { main.innerHTML = cheatSavedHtml; cheatSavedHtml = null; refreshMascot(); }
+      else { renderRevise(); }
+      window.scrollTo(0, 0);
+    },
+    askTutor: function () {
+      var inp = document.getElementById('tutorInput');
+      var q = inp ? inp.value.trim() : '';
+      if (!q) { var b = document.getElementById('tutorAnswer'); if (b) b.innerHTML = '<div class="card"><p class="muted">Type a doubt first.</p></div>'; return; }
+      if (fb() && fb().click) fb().click();
+      renderTutorAnswer(tutorMatch(q));
+    },
+    tutorChip: function (c) { var inp = document.getElementById('tutorInput'); if (inp) inp.value = c; CatApp.askTutor(); },
+    tutorSpeak: function () {
+      if (!tutorAnswerText) return;
+      var btn = document.getElementById('tutorSpeakBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = ic('volume-2') + 'Speaking…'; }
+      T.speak(tutorAnswerText, function (ok, msg) {
+        var b2 = document.getElementById('tutorSpeakBtn');
+        if (b2) { b2.disabled = false; b2.innerHTML = ic('volume-2') + 'Listen'; }
+        if (!ok && msg) showToast(msg);
+      });
+    },
     openCourseModule: function (id) { lessonOrigin = 'course'; currentModule = id; renderModule(id); },
     playVideo: function (btn) {
       var id = btn.getAttribute('data-vid');
@@ -550,9 +758,15 @@
     speakModule: function () {
       var m = D.modules.find(function (x) { return x.id === currentModule; }); if (!m) return;
       var r = document.getElementById('rateSel'); if (r) T.setRate(parseFloat(r.value));
+      // The button itself shows the state: disabled, "Speaking…", while
+      // Kuki speaks. The message next to it is only for errors.
+      var btn = document.getElementById('speakBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = ic('volume-2') + 'Speaking…'; }
       var el = document.getElementById('speakMsg');
       if (el) el.textContent = 'Speaking…';
       T.speak(T.explain(m), function (ok, msg) {
+        var b = document.getElementById('speakBtn');
+        if (b) { b.disabled = false; b.innerHTML = ic('volume-2') + 'Listen'; }
         var e2 = document.getElementById('speakMsg');
         if (!e2) return;
         // Show the real reason, not a generic error — the tutor's message
@@ -560,7 +774,12 @@
         e2.textContent = ok ? '' : (msg || 'Voice is not available right now. The text above still works.');
       });
     },
-    stopSpeak: function () { T.stop(); var el = document.getElementById('speakMsg'); if (el) el.textContent = ''; },
+    stopSpeak: function () {
+      T.stop();
+      var b = document.getElementById('speakBtn');
+      if (b) { b.disabled = false; b.innerHTML = ic('volume-2') + 'Listen'; }
+      var el = document.getElementById('speakMsg'); if (el) el.textContent = '';
+    },
     showFormula: function () {
       var el = document.getElementById('lessonFormula');
       if (!el) return;
@@ -577,12 +796,13 @@
     startMock: function (id) { startMock(id); },
     endMock: function () { mockState = null; renderMocks(); },
     pomStart: function (mins) {
-      pomLeft = mins * 60; pomMode = mins === 5 ? 'break' : 'focus';
+      pomLeft = mins * 60; pomMode = mins === 5 ? 'break' : 'focus'; pomActive = true; syncFloatPom();
       clearInterval(pomInterval);
       pomInterval = setInterval(function () {
         pomLeft--; var el = document.getElementById('pomTime'); if (el) el.textContent = fmtTime(Math.max(0, pomLeft));
+        syncFloatPom();
         if (pomLeft <= 0) {
-          clearInterval(pomInterval); S.savePomodoro(mins, pomMode);
+          clearInterval(pomInterval); pomActive = false; syncFloatPom(); S.savePomodoro(mins, pomMode);
           if (pomMode === 'focus') { S.addXp(15, 'pomodoro', ''); refreshChrome(); if (fb()) { fb().pomodoroDone(); fb().burstSmall(); } showXpToast('+15 XP'); }
           else { if (fb()) fb().pomodoroDone(); showToast('Break done — ready when you are.'); }
           mascotFlash('celebrating', 3000); renderTools();
@@ -590,13 +810,20 @@
       }, 1000);
       var el = document.getElementById('pomTime'); if (el) el.textContent = fmtTime(pomLeft);
     },
-    pomStop: function () { clearInterval(pomInterval); },
+    pomStop: function () { clearInterval(pomInterval); pomActive = false; syncFloatPom(); if (document.getElementById('pomTime')) renderTools(); },
     addLearnerDate: function () {
       var e = document.getElementById('ldExam').value, ev = document.getElementById('ldEvent').value, d = document.getElementById('ldDate').value;
       if (!e || !ev || !d) { showToast('Fill in exam, event and date.'); return; }
       S.state.learnerDeadlines.push({ exam: e, event: ev, date: d }); S.saveLocal(); renderDeadlines();
     },
     toggleSound: function () { if (fb()) { var m = fb().toggleMute(); if (!m) fb().click(); } syncSoundBtn(); },
+    testSound: function () {
+      var msg = document.getElementById('soundTestMsg');
+      if (!fb() || fb().isMuted()) { if (msg) msg.textContent = 'Sound is off — turn it on first'; return; }
+      fb().click();
+      setTimeout(function () { if (fb()) fb().correct(); }, 200);
+      if (msg) { msg.textContent = 'Playing…'; setTimeout(function () { var m2 = document.getElementById('soundTestMsg'); if (m2 && m2.textContent === 'Playing…') m2.textContent = ''; }, 1200); }
+    },
     saveCfg: function () {
       var u = (document.getElementById('cfgUrl2') || {}).value || (document.getElementById('cfgUrl') || {}).value;
       var k = (document.getElementById('cfgKey2') || {}).value || (document.getElementById('cfgKey') || {}).value;

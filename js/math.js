@@ -92,8 +92,12 @@
     }
     // Plain formula-like text: only short strings with a real maths symbol
     // and no sentence words or currency — everything else stays plain text.
+    // (Multi-letter English words would render as math-italic soup, e.g.
+    // "Area of a circle" — so any remaining 2+ letter word blocks the path.)
+    var words = s.replace(/\b(log|sin|cos|tan|lim|max|min|lcm|hcf|ln|pi)\b/gi, '');
     if (/[\^_√½¼¾π∪∩]/.test(s) && s.length < 200 && !/[.!?]\s/.test(s) && !/₹/.test(s) &&
-        !/\b(so|because|means|when|then|is|are|the|you|your|this|that|with|from)\b/i.test(s)) {
+        !/\b(so|because|means|when|then|is|are|the|you|your|this|that|with|from)\b/i.test(s) &&
+        !/[A-Za-z]{2,}/.test(words)) {
       return renderTex(plainToTex(s), false);
     }
     return esc(s);
