@@ -51,7 +51,9 @@
   }
   async function signUp(email, password) {
     var c = getClient(); if (!c) throw new Error('Supabase is not set up yet. Add your URL and anon key in Settings.');
-    return await c.auth.signUp({ email: email, password: password });
+    // Explicit redirect to the live site: Supabase's Site URL was
+    // localhost:3000 by default, which broke confirmation links on a phone.
+    return await c.auth.signUp({ email: email, password: password, options: { emailRedirectTo: window.location.origin } });
   }
   async function signIn(email, password) {
     var c = getClient(); if (!c) throw new Error('Supabase is not set up yet. Add your URL and anon key in Settings.');
@@ -59,7 +61,7 @@
   }
   async function sendMagicLink(email) {
     var c = getClient(); if (!c) throw new Error('Supabase is not set up yet.');
-    return await c.auth.signInWithOtp({ email: email });
+    return await c.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.origin } });
   }
   async function signOut() {
     var c = getClient(); if (c) await c.auth.signOut();
