@@ -32,8 +32,8 @@
     <button class="btn" id="loginBtn" type="button">Log in</button>
     <button class="btn secondary" id="signupBtn" type="button">Sign up</button>
     <button class="btn secondary" id="magicBtn" type="button">Email me a magic link</button>
-    <p class="muted">Supabase not set up yet? The app still works offline (progress saved on this device only). Add your Supabase URL + anon key in Settings after logging in — or before, below.</p>
-    <details><summary>Supabase setup (first time only)</summary>
+    <p class="muted" id="supabaseNote">Supabase not set up yet? The app still works offline (progress saved on this device only). Add your Supabase URL + anon key in Settings after logging in — or before, below.</p>
+    <details id="supabaseSetup"><summary>Supabase setup (first time only)</summary>
       <label>Supabase URL <input id="cfgUrl" placeholder="https://YOUR-PROJECT.supabase.co"></label>
       <label>Anon key <input id="cfgKey" placeholder="YOUR-ANON-KEY-HERE"></label>
       <button class="btn secondary" id="saveCfgBtn" type="button">Save in this browser</button>

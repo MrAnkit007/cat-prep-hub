@@ -260,6 +260,16 @@
     document.documentElement.setAttribute('data-theme', next); localStorage.setItem('catprep.v1.theme', next); syncThemeBtn();
   }); syncThemeBtn();
 
+  // ---- Supabase: hide the setup box when the app is already configured
+  try {
+    if (window.CatSupabase && window.CatSupabase.isConfigured()) {
+      var setupEl = document.getElementById('supabaseSetup');
+      if (setupEl) setupEl.style.display = 'none';
+      var noteEl = document.getElementById('supabaseNote');
+      if (noteEl) noteEl.textContent = 'Supabase connected. Log in or sign up, and your progress will sync across phone and laptop.';
+    }
+  } catch (e) { /* offline mode: keep the setup box visible */ }
+
   // ---- auth gating
   document.querySelectorAll('#tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
   document.getElementById('saveCfgBtn').addEventListener('click', function () { window.CatApp.saveCfg(); });
