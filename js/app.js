@@ -24,6 +24,7 @@
   }
   function levelBefore() { return 1 + Math.floor(S.state.xp / 200); }
   function showTab(t) {
+    if (t !== currentTab && fb() && fb().tab) fb().tab(); // soft tick, distinct from a button click
     currentTab = t;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === t); });
     if (t === 'home') renderHome(); else if (t === 'start') renderStart(); else if (t === 'learn') renderLearn();
@@ -126,8 +127,9 @@
         mascotFlash('celebrating', 3000);
         if (box) box.classList.add('levelup-modal');
         // Module mastered is a milestone, not a per-answer event: bigger feedback.
+        // Level crossed: fanfare. Mastered without a level: its own warm chord.
         if (fb()) {
-          if (level() > lvBefore) { fb().levelUp(); fb().burstBig(); } else { fb().questComplete(); fb().burstSmall(); }
+          if (level() > lvBefore) { fb().levelUp(); fb().burstBig(); } else { fb().moduleMastered(); fb().burstSmall(); }
         }
         showXpToast('+20 XP — module mastered');
       } else mascotFlash('sad', 2500);
@@ -162,8 +164,8 @@
       S.saveAttempt('mock', { mock_id: st.def.id, mock_type: st.def.type, score: score, total: st.qs.length * 3, correct: st.correct, wrong: st.wrong, unattempted: st.qs.length - st.correct - st.wrong, time_seconds: Math.round((Date.now() - st.started) / 1000) });
       S.addXp(30, 'mock', st.def.id);
       mascotFlash('celebrating', 3000);
-      // Mock finish is a big event: fanfare + big confetti, once per mock.
-      if (fb()) { fb().levelUp(); fb().burstBig(); }
+      // Mock finish is a big event: fanfare + closing note + big confetti, once per mock.
+      if (fb()) { fb().mockFinished(); fb().burstBig(); }
       showXpToast('+30 XP — mock finished');
       return;
     }
@@ -235,7 +237,7 @@
         setTimeout(function () { alert('Not quite. ' + q.e + ' Kuki says: no worry, try the next one — small steps.'); advance(); }, 300);
       }
     },
-    watchVideo: function (moduleId, url) { S.saveVideoWatch(moduleId, url); S.addXp(15, 'video_watched', moduleId); mascotFlash('celebrating', 2000); if (fb()) fb().xp(); showXpToast('+15 XP'); alert('Marked as watched. +15 XP.'); renderLearn(); },
+    watchVideo: function (moduleId, url) { S.saveVideoWatch(moduleId, url); S.addXp(15, 'video_watched', moduleId); mascotFlash('celebrating', 2000); if (fb()) fb().videoWatched(); showXpToast('+15 XP'); alert('Marked as watched. +15 XP.'); renderLearn(); },
     claimQuest: function (id) { S.addXp(10, 'quest', id); mascotFlash('celebrating', 2500); if (fb()) { fb().questComplete(); fb().burstSmall(); } showXpToast('+10 XP'); alert('Quest claimed. +10 XP.'); renderHome(); },
     testMascot: function (state) {
       // Preview on Home: speaking / celebrating / sad return to idle after a few seconds.
@@ -327,8 +329,33 @@
     }
   } catch (e) { /* offline mode: keep the setup box visible */ }
 
-  // ---- auth gating
-  document.querySelectorAll('#tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
+  // ---- auth gating: one mode at a time (login / signup / magic).
+  // The mode tabs switch the whole form: magic hides the password fields,
+  // signup shows confirm-password. authAction(kind) keeps its old kinds.
+  var authMode = 'login';
+  var AUTH_COPY = {
+    login: { title: 'Welcome back', hint: 'Log in with the email and password you signed up with.', submit: 'Log in', busy: 'Logging in…', alt: 'Forgot your password? Use a magic link instead', altMode: 'magic' },
+    signup: { title: 'Create your account', hint: 'We will email you a confirmation link. Click it, then come back and log in with this password.', submit: 'Create account', busy: 'Creating your account…', alt: 'Already have an account? Log in', altMode: 'login' },
+    magic: { title: 'Sign in with a link', hint: 'No password needed. Tap the link in your email and you are in. It expires in 1 hour — check Spam.', submit: 'Email me a sign-in link', busy: 'Sending your link…', alt: 'Rather use a password? Log in', altMode: 'login' }
+  };
+  function setAuthMode(mode) {
+    authMode = mode;
+    var copy = AUTH_COPY[mode];
+    document.querySelectorAll('.auth-mode-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.authMode === mode); });
+    document.getElementById('authTitle').textContent = copy.title;
+    document.getElementById('authHint').textContent = copy.hint;
+    document.getElementById('authPassWrap').classList.toggle('hidden', mode === 'magic');
+    document.getElementById('authPass2Wrap').classList.toggle('hidden', mode !== 'signup');
+    var submit = document.getElementById('authSubmit');
+    submit.textContent = copy.submit;
+    var alt = document.getElementById('authAlt');
+    alt.textContent = copy.alt;
+    alt.dataset.mode = copy.altMode;
+    setAuthStatus('', 'info');
+    if (fb() && fb().tab) fb().tab();
+  }
+  document.querySelectorAll('.auth-mode-btn').forEach(function (b) { b.addEventListener('click', function () { setAuthMode(b.dataset.authMode); }); });
+  document.getElementById('authAlt').addEventListener('click', function (e) { setAuthMode(e.currentTarget.dataset.mode || 'login'); });
   document.getElementById('saveCfgBtn').addEventListener('click', function () { window.CatApp.saveCfg(); });
   function showApp(user) {
     document.getElementById('authScreen').classList.add('hidden');
@@ -338,38 +365,60 @@
     S.pullFromSupabase().then(function () { renderHome(); });
     renderHome();
   }
-  function showAuth(msg) {
+  // One big status area (not small muted text). tone: info | success | error.
+  function setAuthStatus(msg, tone) {
+    var el = document.getElementById('authMsg');
+    el.textContent = msg || '';
+    el.className = 'auth-status ' + (tone || 'info');
+    if (!msg) el.classList.add('hidden');
+  }
+  function showAuth(msg, tone) {
     document.getElementById('authScreen').classList.remove('hidden');
     document.getElementById('app').classList.add('hidden');
-    if (msg) document.getElementById('authMsg').textContent = msg;
+    if (msg) setAuthStatus(msg, tone || 'info');
   }
   async function authAction(kind) {
     var email = document.getElementById('authEmail').value.trim();
     var pass = document.getElementById('authPass').value;
+    var pass2 = document.getElementById('authPass2').value;
     // Magic link is passwordless: email only. Log in / sign up need a password.
-    if (!email) { showAuth('Enter your email first.'); return; }
-    if (kind !== 'magic' && (!pass || pass.length < 6)) { showAuth('Enter a password of at least 6 characters.'); return; }
-    // Show progress and stop double-clicks: previously the button gave no
-    // feedback while the link was being sent, so it looked like nothing happened.
-    var btns = ['loginBtn', 'signupBtn', 'magicBtn'].map(function (id) { return document.getElementById(id); });
-    btns.forEach(function (b) { if (b) b.disabled = true; });
-    if (kind === 'magic') showAuth('Sending magic link to ' + email + ' — please wait…');
-    if (kind === 'signup') showAuth('Creating your account — please wait…');
+    if (!email) { setAuthStatus('Enter your email first.', 'error'); if (fb()) fb().authError(); return; }
+    if (kind !== 'magic' && (!pass || pass.length < 6)) { setAuthStatus('Enter a password of at least 6 characters.', 'error'); if (fb()) fb().authError(); return; }
+    if (kind === 'signup' && pass !== pass2) { setAuthStatus('The two passwords do not match — type the same password in both boxes.', 'error'); if (fb()) fb().authError(); return; }
+    // Progress lives in the button itself; mode tabs stay usable.
+    var submit = document.getElementById('authSubmit');
+    submit.disabled = true;
+    submit.textContent = AUTH_COPY[kind].busy;
+    setAuthStatus(AUTH_COPY[kind].busy, 'info');
     try {
       var r;
       if (kind === 'signup') r = await window.CatSupabase.signUp(email, pass);
       else if (kind === 'magic') r = await window.CatSupabase.sendMagicLink(email);
       else r = await window.CatSupabase.signIn(email, pass);
-      if (r.error) { showAuth('Could not do that: ' + r.error.message); return; }
-      if (kind === 'signup') { showAuth('Account created. Now check your email (' + email + ') and click the confirmation link, then come back here and tap Log in with the same password. Check Spam if you do not see it.'); return; }
-      if (kind === 'magic') { showAuth('Magic link sent to ' + email + '. Open your email and tap the link — it logs you straight in, no password needed. It expires in 1 hour. Check Spam if you do not see it.'); return; }
+      if (r.error) { setAuthStatus('Could not do that: ' + r.error.message, 'error'); if (fb()) fb().authError(); return; }
+      if (kind === 'signup') { setAuthStatus('Account created for ' + email + '. Now check your email and click the confirmation link, then come back here and tap Log in with the same password. Check Spam if you do not see it.', 'success'); if (fb()) fb().authSuccess(); return; }
+      if (kind === 'magic') { setAuthStatus('Magic link sent to ' + email + '. Open your email and tap the link — it logs you straight in, no password needed. It expires in 1 hour. Check Spam if you do not see it.', 'success'); if (fb()) fb().authSuccess(); return; }
+      if (fb()) fb().authSuccess();
       showApp(r.data.user);
-    } catch (e) { showAuth(e.message || 'Supabase is not set up yet. Add your URL and anon key in Settings, or use the app offline — see README.'); }
-    finally { btns.forEach(function (b) { if (b) b.disabled = false; }); }
+    } catch (e) { setAuthStatus(e.message || 'Supabase is not set up yet. Add your URL and anon key in Settings, or use the app offline — see README.', 'error'); if (fb()) fb().authError(); }
+    finally { submit.disabled = false; submit.textContent = AUTH_COPY[authMode].submit; }
   }
-  document.getElementById('loginBtn').addEventListener('click', function () { authAction('login'); });
-  document.getElementById('signupBtn').addEventListener('click', function () { authAction('signup'); });
-  document.getElementById('magicBtn').addEventListener('click', function () { authAction('magic'); });
+  document.getElementById('authSubmit').addEventListener('click', function () { authAction(authMode); });
+  // Enter key submits the visible mode.
+  ['authEmail', 'authPass', 'authPass2'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); authAction(authMode); } });
+  });
+
+  // PWA: installable + offline app shell. Same origin and https/localhost
+  // only; if registration fails, the site works exactly as before.
+  // Supabase login is never cached (see sw.js) — offline, the app falls
+  // back to its existing localStorage mode.
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline PWA is optional */ });
+    });
+  }
 
   // Boot: if Supabase is configured and a session exists, go straight in.
   // If not configured, the auth screen still shows, with offline use explained.

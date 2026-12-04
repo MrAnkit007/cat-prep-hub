@@ -259,3 +259,32 @@ cat-prep-hub/
   Actions tab.
 - Progress syncs only when logged in and online; offline work is
   cached locally and syncs on the next save.
+
+## Auth screen, sounds, design polish, PWA (4 Dec 2026)
+
+- **Auth:** one mode at a time — Log in / Sign up / Magic link tabs above the
+  form. Magic link shows email only (no password field); Sign up shows
+  confirm-password and errors if the two do not match; one big status area
+  (info / success / error) names the email; the submit button shows its
+  own progress ("Sending your link…") and disables while in flight.
+  `authAction(kind)` in js/app.js keeps kinds login/signup/magic.
+- **Sounds:** every action has its own sound in js/feedback.js (Web Audio
+  only, no files, all <1s, master 0.5): tab tick, primary tap, correct
+  chime, wrong low tone, XP ping, quest sparkle, module-mastered warm
+  chord, level-up fanfare, mock-finished fanfare + closing note, streak
+  escalating notes, Pomodoro bell, video-watched note, auth-success
+  two-note chime, auth-error soft double-tap. Mute + reduced-motion +
+  gesture unlock unchanged.
+- **Design:** Duolingo tokens from the GitHub specs (ricocc
+  rico-ui-ux-themes duolingo DESIGN.md and ricocc brands-design-md
+  duolingo DESIGN.md): Nunito 700/800, 8px spacing scale, 16px button
+  radius, 48px buttons, 3D shadow 0 4px 0 #46A302, secondary = outlined
+  green-dark text (never grey), disabled = flat grey, focus = green
+  border + green ring. Desktop: 960px column, top nav at >=1024px.
+  Mobile: bottom tab bar, 44px+ touch targets, tables scroll in-card.
+- **PWA:** manifest.webmanifest (CAT Prep Hub, standalone, theme #58cc02),
+  icons generated locally with PIL from assets/kuki.svg (192/512 any +
+  maskable, 180 apple-touch). sw.js (cache cat-prep-hub-v1) caches the
+  app shell only — Supabase and js/config.js are never cached, so login
+  still works and offline falls back to localStorage mode. Install-prompt
+  behaviour can only be verified in a live browser.

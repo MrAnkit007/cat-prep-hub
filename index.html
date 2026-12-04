@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CAT Prep Hub — Akash | CAT 2027</title>
 <meta name="description" content="All-in-one free CAT preparation hub: Start Here guide, 36 modules with best videos, mocks, revision, Pomodoro, XP and streaks.">
+<meta name="theme-color" content="#58cc02">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CAT Prep">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="stylesheet" href="css/style.css">
 <!-- Icons: inline SVG, Lucide style (MIT, https://lucide.dev) — see js/icons.js. No icon CDN, API or key. -->
 <!-- Mascot: Wobnimo (MIT, https://github.com/Pouryaak/wobnimo), character Mochi, CDN. No key. If it fails, js/mascot.js shows the static Kuki SVG instead. -->
@@ -16,28 +23,41 @@
 </head>
 <body>
 <header>
+  <div class="header-inner">
   <span class="mascot-wrap"><wobnimo-mascot character="mochi" state="idle" style="width:44px;height:44px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="44" height="44"></span>
   <h1>CAT Prep Hub <span>Akash • CAT 2027 • Guwahati • Free, all-in-one</span></h1>
   <span style="flex:1"></span>
   <button class="btn secondary" id="soundBtn" type="button" aria-label="Toggle sound"><span data-icon="volume-2"></span><span id="soundLabel">Sound</span></button>
   <button class="btn secondary" id="themeBtn" type="button"><span data-icon="moon"></span><span id="themeLabel">Dark</span></button>
   <button class="btn secondary" id="logoutBtn" type="button" style="display:none"><span data-icon="log-out"></span>Log out</button>
+  </div>
 </header>
 
-<!-- Login / sign-up: app is protected, no data until logged in -->
+<!-- Login / sign-up: one mode at a time, picked with the tabs above the form.
+     Log in: email + password. Sign up: email + password + confirm password.
+     Magic link: email only, no password field. App is protected, no data
+     until you log in. -->
 <section id="authScreen" style="max-width:520px;margin:24px auto;padding:0 14px">
-  <div class="card">
-    <h2>Log in to your CAT Prep Hub</h2>
-    <p class="muted">One account per learner. Your progress, XP, streaks, mocks and mistakes sync across phone and laptop through Supabase. No data is shown until you log in.</p>
-    <p id="authMsg" class="muted"></p>
-    <label>Email <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
-    <label>Password <input id="authPass" type="password" placeholder="At least 6 characters" autocomplete="current-password"></label>
-    <p class="muted" style="margin-top:-6px">Password is only needed for Log in and Sign up. The magic link needs just your email.</p>
-    <button class="btn" id="loginBtn" type="button">Log in</button>
-    <button class="btn secondary" id="signupBtn" type="button">Sign up — new account with a password</button>
-    <button class="btn secondary" id="magicBtn" type="button">Email me a magic link — no password needed</button>
+  <div class="card auth-card">
+    <div class="auth-hero"><span class="mascot-wrap"><wobnimo-mascot character="mochi" state="idle" style="width:56px;height:56px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="56" height="56"></span>
+      <div><h2 id="authTitle">Welcome back</h2><p class="muted">One account per learner. Your progress, XP, streaks, mocks and mistakes sync across phone and laptop through Supabase.</p></div>
+    </div>
+    <div class="auth-modes" role="tablist" aria-label="Log in, sign up, or magic link">
+      <button type="button" class="auth-mode-btn active" data-auth-mode="login" role="tab"><span data-icon="log-in"></span>Log in</button>
+      <button type="button" class="auth-mode-btn" data-auth-mode="signup" role="tab"><span data-icon="user-plus"></span>Sign up</button>
+      <button type="button" class="auth-mode-btn" data-auth-mode="magic" role="tab"><span data-icon="mail"></span>Magic link</button>
+    </div>
+    <div id="authMsg" class="auth-status hidden" role="status" aria-live="polite"></div>
+    <div id="authFields">
+      <label class="auth-field"><span class="auth-label"><span data-icon="mail"></span>Email</span><input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
+      <div id="authPassWrap"><label class="auth-field"><span class="auth-label"><span data-icon="lock"></span>Password</span><input id="authPass" type="password" placeholder="At least 6 characters" autocomplete="current-password"></label></div>
+      <div id="authPass2Wrap" class="hidden"><label class="auth-field"><span class="auth-label"><span data-icon="lock"></span>Confirm password</span><input id="authPass2" type="password" placeholder="Type the same password again" autocomplete="new-password"></label></div>
+    </div>
+    <p id="authHint" class="auth-hint">Log in with the email and password you signed up with.</p>
+    <button class="btn auth-submit" id="authSubmit" type="button">Log in</button>
+    <button class="auth-alt" id="authAlt" type="button">Forgot your password? Use a magic link instead</button>
     <p class="muted" id="supabaseNote">Supabase not set up yet? The app still works offline (progress saved on this device only). Add your Supabase URL + anon key in Settings after logging in — or before, below.</p>
-    <details id="supabaseSetup"><summary>Supabase setup (first time only)</summary>
+    <details id="supabaseSetup"><summary>Advanced — Supabase setup (already done)</summary>
       <label>Supabase URL <input id="cfgUrl" placeholder="https://YOUR-PROJECT.supabase.co"></label>
       <label>Anon key <input id="cfgKey" placeholder="YOUR-ANON-KEY-HERE"></label>
       <button class="btn secondary" id="saveCfgBtn" type="button">Save in this browser</button>

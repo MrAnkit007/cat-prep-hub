@@ -1,16 +1,27 @@
 /* CAT Prep Hub — Duolingo-style, mobile-first, dark/light via CSS variables.
    Icons: inline SVG, Lucide style (MIT, https://lucide.dev) — see js/icons.js.
-   Colours: Duolingo green #58cc02 (button face), darker green #46a302 (3D
-   shadow), yellow #ffc800, orange #ff9600, sky #1cb0f6, purple #ce82ff,
-   red #ff4b4b. Cards are super-rounded (20-24px), buttons are chunky 3D. */
+   Design tokens taken from Duolingo design specs on GitHub (see README):
+   - primary #58CC02, hover #4CAF00, dark/pressed #46A302; Bee #FFC800,
+     Fox #FF9600, Cardinal #FF4B4B, Macaw #1CB0F6, Regalia #CE82FF;
+     Eel #3C3C3C text, Slug #777777 muted, Swan #E5E5E5 borders, Snow #F7F7F7.
+   - Type: Feather Bold substitute Nunito, 700/800 headings, tight 1.17-1.2
+     line-height; body 16px/1.5. Spacing on an 8px scale (8/16/24/32/48).
+   - Buttons: 16px radius, 48px tall, 3D bottom shadow 0 4px 0 #46A302,
+     pressed = translateY(4px) + flattened shadow. Cards 16-24px radius,
+     2px Swan border, 24px padding on desktop. Durations 100/200/300ms,
+     elastic cubic-bezier(.68,-.55,.265,1.55), bounce cubic-bezier(.34,1.56,.64,1).
+   - Taste rules: one primary action per screen, 2-3 colours per view,
+     no gradients for decoration, no drop shadow except the deliberate 3D
+     button press, text hierarchy in 2-3 sizes per screen. */
 :root{
-  --green:#58cc02; --green-dark:#46a302; --green-soft:#d7ffb8;
+  --green:#58cc02; --green-hover:#4caf00; --green-dark:#46a302; --green-soft:#d7ffb8;
   --yellow:#ffc800; --yellow-dark:#cc9f00; --orange:#ff9600; --orange-dark:#d97e00;
   --blue:#1cb0f6; --blue-dark:#1899d6; --purple:#ce82ff; --purple-dark:#a568cc;
   --red:#ff4b4b; --red-dark:#d33131;
   --bg:#ffffff; --surface:#ffffff; --surface2:#f7f7f7; --text:#3c3c3c; --muted:#777777;
   --border:#e5e5e5; --border2:#afafaf; --shadow:0 2px 0 rgba(0,0,0,.08);
   --nav-bg:#ffffff; --quest-bg:#58cc02; --quest-text:#ffffff;
+  --ease-bounce:cubic-bezier(.34,1.56,.64,1); --ease-elastic:cubic-bezier(.68,-.55,.265,1.55); --ease-out:cubic-bezier(.16,1,.3,1);
 }
 [data-theme="dark"]{
   --bg:#131f24; --surface:#202f36; --surface2:#2b3d46; --text:#f7f7f7; --muted:#a5b4b9;
@@ -18,23 +29,26 @@
   --nav-bg:#202f36; --green-soft:#2a4a1e;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;font-size:16px}
+body{margin:0;font-family:'Nunito',system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;font-size:16px}
 a{color:var(--blue-dark)}
 [data-theme="dark"] a{color:var(--blue)}
-h1,h2,h3{line-height:1.25}
-h2{font-size:24px;font-weight:800;margin:0 0 10px}
-h3{font-size:19px;font-weight:800;margin:0 0 8px}
+h1,h2,h3{line-height:1.2;letter-spacing:-.02em}
+h2{font-size:24px;font-weight:800;margin:0 0 8px}
+h3{font-size:20px;font-weight:800;margin:0 0 8px}
+/* Readable line length: long study text never runs edge to edge. */
+.card p,.card li,.auth-hint{max-width:68ch}
 /* Icons: same size / stroke as the text next to them, currentColor follows theme */
 .icon{width:20px;height:20px;vertical-align:-4px;flex:none}
 .icon-lg{width:28px;height:28px}
 .btn .icon{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
 .nav-btn .icon{width:24px;height:24px;vertical-align:middle}
-header{position:sticky;top:0;background:var(--nav-bg);border-bottom:2px solid var(--border);padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:20}
-header h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.2px}
+header{position:sticky;top:0;background:var(--nav-bg);border-bottom:2px solid var(--border);z-index:20}
+.header-inner{max-width:960px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;min-height:64px}
+header h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.02em}
 header h1 span{font-size:12px;color:var(--muted);display:block;font-weight:600}
 header .logo{width:44px;height:44px;flex:none;border-radius:12px}
-main{max-width:900px;margin:0 auto;padding:16px 14px 120px}
-.card{background:var(--surface);border:2px solid var(--border);border-radius:22px;padding:20px;margin:14px 0;box-shadow:var(--shadow)}
+main{max-width:960px;margin:0 auto;padding:16px 16px 120px}
+.card{background:var(--surface);border:2px solid var(--border);border-radius:22px;padding:20px;margin:16px 0;box-shadow:var(--shadow)}
 .card h2{margin-top:0}
 .card h2 .icon{width:24px;height:24px;vertical-align:-4px;margin-right:6px}
 .muted{color:var(--muted);font-size:14px}
@@ -46,45 +60,64 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 120px}
 [data-theme="dark"] .pill-blue{background:#123a4d;color:#7ed0f7}
 .pill-amber{background:#fff3c4;border-color:var(--yellow);color:#8a6d00}
 [data-theme="dark"] .pill-amber{background:#4d3d00;color:#ffd94d}
-/* Chunky 3D Duolingo buttons */
-.btn{background:var(--green);color:#fff;border:0;border-bottom:4px solid var(--green-dark);border-radius:14px;padding:12px 18px;cursor:pointer;font-size:15px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;margin:4px 4px 4px 0;text-decoration:none;display:inline-block}
-.btn:hover{filter:brightness(1.05)}
-.btn:active{transform:translateY(3px);border-bottom-width:1px}
-.btn.secondary{background:var(--surface);color:var(--text);border:2px solid var(--border);border-bottom:4px solid var(--border2)}
+/* Chunky 3D Duolingo buttons — one clear primary per screen.
+   Primary: green #58CC02, white text, 3D shadow 0 4px 0 #46A302, 48px tall,
+   16px radius. Hover shifts to #4CAF00. Pressed: translateY(4px), flat.
+   Secondary (per the Duolingo spec): outlined, green-dark text on a
+   surface background — never grey-on-grey, so it never looks dead.
+   Disabled: flat grey, no shadow, not-allowed cursor — unmistakably off. */
+.btn{background:var(--green);color:#fff;border:0;border-bottom:4px solid var(--green-dark);border-radius:16px;padding:12px 24px;min-height:48px;cursor:pointer;font-size:15px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;margin:4px 4px 4px 0;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform 100ms var(--ease-bounce),background 200ms ease,border-bottom-width 100ms}
+.btn:hover{background:var(--green-hover)}
+.btn:active{transform:translateY(4px);border-bottom-width:0}
+.btn:focus-visible{outline:3px solid rgba(88,204,2,.45);outline-offset:2px}
+.btn:disabled{background:#afafaf;border-bottom-color:#8b8b8b;color:#fff;opacity:1;cursor:not-allowed;transform:none}
+.btn.secondary{background:var(--surface);color:var(--green-dark);border:2px solid var(--green);border-bottom:4px solid #d7ffb8}
+.btn.secondary:hover{background:rgba(88,204,2,.08)}
 .btn.secondary:active{border-bottom-width:2px}
+.btn.secondary:disabled{background:var(--surface2);color:var(--muted);border-color:var(--border);border-bottom-color:var(--border)}
 .btn.warn{background:var(--yellow);color:#4b4b4b;border-bottom:4px solid var(--yellow-dark)}
+.btn.warn:hover{background:#ffd91a}
 .btn.blue{background:var(--blue);border-bottom-color:var(--blue-dark)}
+.btn.blue:hover{background:#4cc2f7}
 .btn.red{background:var(--red);border-bottom-color:var(--red-dark)}
-input,select,textarea{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);margin:6px 0;font-size:15px;font-family:inherit}
-input:focus,select:focus,textarea:focus{outline:3px solid var(--blue);outline-offset:1px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-/* Game stat tiles */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
-.stat-tile{background:var(--surface2);border:2px solid var(--border);border-radius:18px;padding:12px 8px;text-align:center}
+.btn.red:hover{background:#ff6b6b}
+input,select,textarea{width:100%;padding:14px 16px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);margin:6px 0;font-size:16px;font-family:inherit;min-height:48px}
+input:focus,select:focus,textarea:focus{border-color:var(--green);outline:none;box-shadow:0 0 0 2px rgba(88,204,2,.2)}
+input::placeholder{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+/* Game stat tiles — one accent colour each, reserved for gamification only. */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.stat-tile{background:var(--surface2);border:2px solid var(--border);border-radius:18px;padding:14px 8px;text-align:center;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .stat-tile .icon{width:26px;height:26px;display:block;margin:0 auto 4px}
-.stat-tile .num{font-size:24px;font-weight:800;line-height:1.1;display:block}
+.stat-tile .num{font-size:24px;font-weight:800;line-height:1.1;display:block;color:var(--text)}
 .stat-tile .lbl{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted);letter-spacing:.5px}
-.stat-tile.xp{color:var(--yellow-dark)} .stat-tile.xp .icon{color:var(--yellow-dark)}
-.stat-tile.streak{color:#ff6b35} .stat-tile.streak .icon{color:#ff6b35}
-.stat-tile.level{color:var(--blue-dark)} .stat-tile.level .icon{color:var(--blue-dark)}
-.stat-tile.modules{color:var(--green-dark)} .stat-tile.modules .icon{color:var(--green-dark)}
-[data-theme="dark"] .stat-tile.xp{color:#ffd94d} [data-theme="dark"] .stat-tile.level{color:#7ed0f7} [data-theme="dark"] .stat-tile.modules{color:#8ee06a}
+.stat-tile.xp .icon{color:var(--yellow-dark)}
+.stat-tile.streak .icon{color:#ff6b35}
+.stat-tile.level .icon{color:var(--blue-dark)}
+.stat-tile.modules .icon{color:var(--green-dark)}
+[data-theme="dark"] .stat-tile.xp .icon{color:#ffd94d} [data-theme="dark"] .stat-tile.streak .icon{color:#ff8a5c} [data-theme="dark"] .stat-tile.level .icon{color:#7ed0f7} [data-theme="dark"] .stat-tile.modules .icon{color:#8ee06a}
 /* Bright green quest banner */
-.quest-banner{background:var(--quest-bg);color:var(--quest-text);border-radius:22px;padding:18px 20px;margin:14px 0;border-bottom:4px solid var(--green-dark)}
+.quest-banner{background:var(--quest-bg);color:var(--quest-text);border-radius:22px;padding:20px 24px;margin:16px 0;border-bottom:4px solid var(--green-dark)}
 .quest-banner h2{color:#fff;margin:0 0 8px}
 .quest-banner .btn{background:#fff;color:var(--green-dark);border-bottom-color:#d7ffb8}
-.bar{height:16px;background:var(--surface2);border:2px solid var(--border);border-radius:999px;overflow:hidden}
-.bar>i{display:block;height:100%;background:var(--green);border-radius:999px}
-.video{border:2px solid var(--border);border-radius:18px;padding:14px;background:var(--surface2);margin:10px 0}
+.quest-banner .btn:hover{background:#f2ffe6}
+.bar{height:12px;background:var(--surface2);border:2px solid var(--border);border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width 300ms var(--ease-out, ease)}
+.video{border:2px solid var(--border);border-radius:18px;padding:16px;background:var(--surface2);margin:12px 0}
 .video h4{margin:0 0 6px;font-size:16px}
 .video h4 .icon{color:var(--red);width:22px;height:22px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{border-bottom:2px solid var(--border);padding:10px 8px;text-align:left;vertical-align:top}
 th{font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.5px;color:var(--muted)}
 .hidden{display:none!important}
-.timer{font-size:48px;font-weight:800;text-align:center;color:var(--green-dark)}
+.timer{font-size:48px;font-weight:800;text-align:center;color:var(--green-dark);line-height:1.1}
 [data-theme="dark"] .timer{color:#8ee06a}
-.flash{font-size:22px;text-align:center;padding:28px;border:2px dashed var(--border2);border-radius:18px;margin:12px 0;font-weight:700}
+.flash{font-size:20px;text-align:center;padding:24px;border:2px dashed var(--border2);border-radius:18px;margin:12px 0;font-weight:700}
+/* Quiz answer feedback: the whole question box, not just a shake. */
+#quizBox{border:2px solid transparent;border-radius:18px;padding:4px 12px;margin:8px 0;transition:border-color 200ms ease,background 200ms ease}
+#quizBox.ans-correct{border-color:var(--green);background:var(--green-soft)}
+#quizBox.ans-wrong{border-color:var(--red);background:#fff0f0}
+[data-theme="dark"] #quizBox.ans-wrong{background:#3d1f1f}
 .kuki-img{width:72px;height:72px;border-radius:50%;background:var(--green-soft);border:3px solid var(--green);padding:4px}
 .kuki-row{display:flex;gap:14px;align-items:center}
 /* Animated mascot: Wobnimo Mochi (MIT). WebGL2 canvas in a round green frame, same size as the old Kuki image. */
@@ -99,22 +132,45 @@ th{font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.5px;c
 [data-theme="dark"] .sec-QA{color:#8ee06a} [data-theme="dark"] .sec-VARC{color:#7ed0f7} [data-theme="dark"] .sec-DILR{color:#e0aaff}
 .flag{border-color:var(--red);background:#fff0f0}
 [data-theme="dark"] .flag{background:#3d1f1f}
-/* Bottom tab bar — fixed on mobile, like the Muse space */
+/* Bottom tab bar on mobile, top nav on desktop (>=1024px per the
+   Duolingo spec: mobile <768 bottom nav, desktop top nav). */
 nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:2px;background:var(--nav-bg);border-top:2px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
 nav#tabs::-webkit-scrollbar{display:none}
-nav#tabs button,.nav-btn{flex:1 0 64px;min-width:64px;border:0;background:transparent;color:var(--muted);border-radius:14px;padding:6px 2px 4px;cursor:pointer;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav#tabs button,.nav-btn{flex:1 0 64px;min-width:64px;min-height:48px;border:0;background:transparent;color:var(--muted);border-radius:14px;padding:8px 2px;cursor:pointer;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav#tabs button.active{color:var(--green-dark);background:var(--green-soft)}
 [data-theme="dark"] nav#tabs button.active{color:#8ee06a}
 nav#tabs button .icon{width:24px;height:24px}
 @media(min-width:700px){
-  nav#tabs{position:sticky;top:65px;bottom:auto;border:2px solid var(--border);border-radius:18px;margin:12px auto;max-width:900px;padding:8px}
+  nav#tabs{position:sticky;top:65px;bottom:auto;border:2px solid var(--border);border-radius:18px;margin:16px auto;max-width:960px;padding:8px}
   main{padding-bottom:40px}
+}
+@media(min-width:1024px){
+  /* Desktop: roomier content, top nav with labels beside icons. */
+  main{padding:32px 24px 48px}
+  .card{padding:24px}
+  nav#tabs{top:64px}
+  nav#tabs button,.nav-btn{flex-direction:row;min-height:48px;padding:10px 16px;font-size:14px;gap:8px}
+  nav#tabs button .icon{width:20px;height:20px}
+  header h1{font-size:22px}
+  h2{font-size:28px}
 }
 @media(max-width:600px){
   header h1{font-size:17px}
+  .header-inner{padding:8px 12px;gap:8px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .card{padding:16px}
   h2{font-size:21px}
+  /* Tables scroll inside the card instead of pushing the page wide. */
+  table{display:block;overflow-x:auto;font-size:13px}
+  th,td{padding:8px 6px}
+  .kuki-row{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:420px){
+  /* Very narrow phones: header keeps icons only, labels hide, but the
+     buttons stay 44px+ touch targets. */
+  #soundLabel,#themeLabel{display:none}
+  header .btn{padding:10px 12px;min-height:44px}
+  .auth-mode-btn{font-size:12px}
 }
 
 /* Restrained animations + sound feedback — hand-written, Duolingo easings.
@@ -132,3 +188,30 @@ nav#tabs button .icon{width:24px;height:24px}
   .ans-correct,.ans-wrong,.levelup-modal,.xp-toast{animation:none!important}
   .xp-toast{opacity:1;transform:translateX(-50%)}
 }
+
+/* Auth screen — one mode at a time, Duolingo-style segmented tabs. */
+.auth-card{padding:24px}
+.auth-hero{display:flex;gap:14px;align-items:flex-start}
+.auth-hero h2{margin:0 0 4px}
+.auth-hero .muted{margin:0}
+.auth-modes{display:flex;gap:6px;background:var(--surface2);border:2px solid var(--border);border-radius:16px;padding:6px;margin:18px 0 4px}
+.auth-mode-btn{flex:1;border:0;background:transparent;color:var(--muted);border-radius:12px;padding:10px 4px;cursor:pointer;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit}
+.auth-mode-btn .icon{width:18px;height:18px}
+.auth-mode-btn.active{background:var(--green);color:#fff;border-bottom:3px solid var(--green-dark)}
+.auth-mode-btn:active{transform:translateY(2px)}
+.auth-status{border-radius:16px;padding:14px 16px;margin:14px 0 4px;font-size:15px;font-weight:600;line-height:1.5;border:2px solid var(--border);background:var(--surface2)}
+.auth-status.info{border-color:var(--blue);background:#ddf4ff;color:#0b5e86}
+.auth-status.success{border-color:var(--green);background:var(--green-soft);color:var(--green-dark)}
+.auth-status.error{border-color:var(--red);background:#ffe5e5;color:#8f1d1d}
+[data-theme="dark"] .auth-status.info{background:#123a4d;color:#7ed0f7}
+[data-theme="dark"] .auth-status.success{background:#2a4a1e;color:#8ee06a}
+[data-theme="dark"] .auth-status.error{background:#4d1f1f;color:#ffb3b3}
+.auth-field{display:block;margin:10px 0}
+.auth-label{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px}
+.auth-label .icon{width:18px;height:18px}
+.auth-hint{font-size:14px;color:var(--muted);margin:6px 0 14px}
+.auth-submit{width:100%;padding:14px;font-size:16px;margin:4px 0 8px}
+.auth-alt{display:block;width:100%;border:0;background:none;color:var(--blue-dark);font-size:14px;font-weight:700;cursor:pointer;padding:8px 0;text-decoration:underline;font-family:inherit}
+[data-theme="dark"] .auth-alt{color:var(--blue)}
+#supabaseSetup{margin-top:16px;border-top:2px solid var(--border);padding-top:12px}
+#supabaseSetup summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--muted)}

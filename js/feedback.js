@@ -81,6 +81,23 @@
   function levelUp() { arpeggio([523.25, 659.25, 783.99, 1046.5], 0.11, 0.22, 'triangle', 0.34); } // C-E-G-C, ~0.8s
   function questComplete() { arpeggio([1046.5, 1318.5, 1568.0], 0.07, 0.18, 'sine', 0.28); } // sparkle arpeggio, ~0.4s
   function pomodoroDone() { tone(880, 0, 0.5, 'sine', 0.3); tone(1760, 0, 0.3, 'sine', 0.08); } // bell ding, ~0.5s
+  // --- One sound per action: each has its own pitch contour / rhythm / timbre.
+  // tab: a very quiet short tick, higher and shorter than a button click.
+  function tab() { tone(880, 0, 0.05, 'triangle', 0.14, 740); }
+  // videoWatched: one warm single note gliding gently up (G5 -> A5), 0.18s.
+  // A single note, not a chord — distinct from xp (ping + harmonic) and correct.
+  function videoWatched() { tone(783.99, 0, 0.18, 'sine', 0.22, 880); }
+  // moduleMastered: warm resolving major arpeggio, low-to-high (E-G-B-E),
+  // triangle, ~0.6s. Lower and warmer than the quest sparkle (high sine).
+  function moduleMastered() { arpeggio([329.63, 392.0, 493.88, 659.25], 0.09, 0.3, 'triangle', 0.3); }
+  // mockFinished: the level-up fanfare, then one low warm closing note (A4),
+  // ~0.9s. Only at the end of a mock — distinct from a plain level-up.
+  function mockFinished() { arpeggio([523.25, 659.25, 783.99, 1046.5], 0.11, 0.22, 'triangle', 0.34); tone(392.0, 0.48, 0.35, 'triangle', 0.3); }
+  // authSuccess: calm two-note "you're in" (C5 -> G5), slow step, sine, ~0.45s.
+  function authSuccess() { arpeggio([523.25, 783.99], 0.14, 0.3, 'sine', 0.28); }
+  // authError: soft low double-tap (F3, twice), no buzz, ~0.35s.
+  // Two short taps — distinct from wrong-answer (one long descending tone).
+  function authError() { tone(196, 0, 0.09, 'sine', 0.2, 175); tone(196, 0.16, 0.09, 'sine', 0.2, 175); }
 
   // --- Confetti (canvas-confetti CDN; no-op if it failed to load) ---
   var CONFETTI_COLORS = ['#58cc02', '#1cb0f6', '#ffc800'];
@@ -100,6 +117,8 @@
   window.CatFeedback = {
     click: click, correct: correct, wrong: wrong, xp: xp, streak: streak,
     levelUp: levelUp, questComplete: questComplete, pomodoroDone: pomodoroDone,
+    tab: tab, videoWatched: videoWatched, moduleMastered: moduleMastered,
+    mockFinished: mockFinished, authSuccess: authSuccess, authError: authError,
     burstSmall: burstSmall, burstBig: burstBig,
     toggleMute: toggleMute, isMuted: isMuted, unlock: unlock,
     isReducedMotion: function () { return reduced; }
