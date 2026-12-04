@@ -77,6 +77,10 @@
   }
   // Show a state briefly, then return to idle.
   function flash(state, ms) {
+    // Never cut a speaking face short: speaking is lifecycle-driven by
+    // the tutor (onstart / onend / watchdog / Stop). A flash during
+    // speech would return to idle and lose the speaking state.
+    if (current === 'speaking') return current;
     set(state);
     if (flashTimer) clearTimeout(flashTimer);
     flashTimer = setTimeout(function () { set('idle'); }, ms || 2500);
@@ -99,7 +103,11 @@
   // a failed script element if one is present.
   window.addEventListener('load', function () {
     setTimeout(function () {
-      if (!webgl2()) { set('error'); showFallback(); return; }
+      // No WebGL2: show the static picture and stay idle. Setting an
+      // 'error' state here would stick forever (no face exists to show
+      // it, and the static picture cannot change expression) and would
+      // block later states such as 'listening' on input focus.
+      if (!webgl2()) { showFallback(); return; }
       if (!window.customElements || !customElements.get('wobnimo-mascot')) showFallback();
       else showMascot();
     }, 1500);

@@ -16,7 +16,14 @@ database when signed in.
   if it fails to load. Every formula goes through `CatMath.renderMath`
   / `CatMath.formula` — never raw `$...$` on screen.
 - Mascot: the tutor character is Kuki. Animated when available, static
-  picture (`assets/kuki.svg`) if not.
+  picture (`assets/kuki.svg`) if not. Kuki floats on every app screen
+  (bottom-right, above the bottom nav; lifts above the Pomodoro pill
+  when a session runs) — tap Kuki to open Ask Kuki, hide with the
+  × badge (Settings brings Kuki back). Kuki's face and sound always match
+  the moment: celebrating on correct answers, level-ups, quests and
+  streaks; sad on wrong answers; thinking while answering a doubt;
+  listening while typing; speaking while the voice plays; worried
+  briefly on a voice error, then back to idle.
 - Sounds: short tones made in code (`js/feedback.js`), under 1 second.
 - Icons: inline SVG in `js/icons.js`, drawn in a 24×24 stroke style.
 - Confetti: canvas-confetti from CDN, only for lesson / mock / level-up.
@@ -33,13 +40,14 @@ database when signed in.
 - `js/math.js` — maths rendering helper
 - `js/storage.js` — progress, XP, streaks (keys `catprep.v1.*`)
 - `js/supabase.js` — sign-in + database client
-- `js/tutor.js` — Kuki explains + Listen (browser voice, en-IN first)
+- `js/tutor.js` — Kuki explains + Listen (remote voice first, browser voice fallback)
 - `js/mascot.js` — Kuki animation states + static fallback
 - `js/feedback.js` — sounds + confetti
 - `js/icons.js` — icons
 - `js/config.js` — generated at deploy time, never committed
 - `manifest.webmanifest`, `sw.js` — installable + offline shell
 - `supabase/schema.sql` — 13 tables
+- `supabase/functions/tts/index.ts` — voice proxy (Edge Function, deployed; secret set separately — see its README)
 - `scripts/build-config.mjs` — writes `js/config.js` from deploy vars
 - `scripts/refresh-dates.mjs` — daily exam-date refresh (GitHub Action)
 
@@ -90,15 +98,19 @@ reference Ankit saved). Everything else follows the same tokens.
 - Every tap plays one quiet click sound; tabs play their own tick,
   CHECK plays the correct / wrong sound, and nothing ever plays two
   sounds at once. Sound is on by default; the toggle mutes it.
-- The tutor speaks with the device's own voice. If voices are not
-  loaded yet (iOS / Safari), the app waits briefly for them; if voice
-  is not available at all, it says so in plain words in the lesson
-  and the text still works. No ElevenLabs, no server. If a voice
-  starts but never finishes, a watchdog (text length / 150 words per
-  minute + 15 s, clamped 20–180 s) stops it and says to tap Listen
-  again. Leaving a lesson always stops speech. Settings has a
-  **Test sound** row so the user can check in 2 seconds whether
-  sound works on their phone.
+- The tutor speaks with the remote voice first (Supabase Edge Function
+  `tts` → voice provider, preferred voice, see
+  `supabase/functions/tts/README.md`). If the function is not set up
+  yet or any step fails, it falls back to the device's own voice. If
+  voices are not loaded yet (iOS / Safari), the app waits briefly for
+  them; if voice is not available at all, it says so in plain words in
+  the lesson and the text still works. The provider key lives only in
+  the function secret — never in the app, the repo, or the browser.
+  If a voice starts but never finishes, a watchdog (text length / 150
+  words per minute + 15 s, clamped 20–180 s; remote polling stops at
+  90 s) stops it and says to tap Listen again. Leaving a lesson always
+  stops speech. Settings has a **Test sound** row so the user can
+  check in 2 seconds whether sound works on their phone.
 - **About CAT** (under More) is the guide: what CAT is, exam format,
   how to prepare, section strategy, motivation, time management,
   12-month and 6-month plans, exam-day checklist, application

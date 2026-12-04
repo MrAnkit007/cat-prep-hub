@@ -38,7 +38,10 @@
     var streakBefore = state.streak;
     state.xp += n; touchDay(); saveLocal();
     // Streak milestone: first XP of a new day raised the streak.
-    if (state.streak > streakBefore && window.CatFeedback) { try { window.CatFeedback.streak(state.streak); } catch (e) {} }
+    if (state.streak > streakBefore) {
+      if (window.CatFeedback) { try { window.CatFeedback.streak(state.streak); } catch (e) {} }
+      if (window.CatMascot) { try { window.CatMascot.flash('celebrating', 2500); } catch (e) {} }
+    }
     if (window.CatSupabase) { var c = window.CatSupabase.getClient(); if (c) { c.auth.getUser().then(function (r) {
       var u = r.data && r.data.user; if (!u) return;
       c.from('xp_events').insert({ user_id: u.id, amount: n, reason: reason, ref_id: refId || null });

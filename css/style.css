@@ -268,7 +268,7 @@ th{font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.5px;c
 .levelup-modal{animation:fb-zoom-in 300ms var(--ease-bounce)}
 .xp-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;background:var(--green);color:var(--white);font-weight:800;padding:8px 16px;border-radius:9999px;box-shadow:0 3px 0 var(--green-lip);pointer-events:none;animation:fb-xp-float 900ms ease-out forwards;white-space:nowrap}
 @media (prefers-reduced-motion: reduce){
-  .ans-correct,.ans-wrong,.levelup-modal,.xp-toast,.path-node.current{animation:none!important}
+  .ans-correct,.ans-wrong,.levelup-modal,.xp-toast,.path-node.current,.float-kuki{animation:none!important}
   .xp-toast{opacity:1;transform:translateX(-50%)}
 }
 @media(max-width:767px){
@@ -295,6 +295,17 @@ th{font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.5px;c
 .float-pom{position:fixed;right:16px;bottom:88px;z-index:40;display:flex;align-items:center;gap:8px;background:var(--green);color:var(--white);border:0;border-radius:9999px;padding:8px 16px;min-height:44px;font-family:var(--font);font-size:16px;font-weight:800;box-shadow:0 4px 0 var(--green-dark);cursor:pointer}
 .float-pom .icon{width:20px;height:20px}
 @media (min-width:1024px){.float-pom{right:24px;bottom:24px}}
+/* ---- Floating Kuki (always-present tutor) ---- */
+.float-kuki{position:fixed;right:16px;bottom:88px;z-index:45;animation:fb-float 3s ease-in-out infinite}
+.float-kuki.pom-on{bottom:152px}
+#floatKukiBtn{width:64px;height:64px;border-radius:50%;border:3px solid var(--green);background:var(--green-soft);cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 var(--green-lip);transition:transform 100ms var(--ease-bounce)}
+#floatKukiBtn:active{transform:translateY(4px);box-shadow:none}
+#floatKukiBtn wobnimo-mascot{display:block;width:56px;height:56px}
+#floatKukiBtn .mascot-fallback{width:56px;height:56px}
+#floatKukiHide{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:2px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#floatKukiHide .icon{width:16px;height:16px}
+@keyframes fb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (min-width:1024px){.float-kuki{right:24px;bottom:24px}.float-kuki.pom-on{bottom:88px}}
 /* Desktop: bottom nav must hide — this rule sits after the base #bottomnav
    rule so it wins at >=1024px (the earlier media block cannot, it comes first). */
 @media(min-width:1024px){#bottomnav{display:none}}

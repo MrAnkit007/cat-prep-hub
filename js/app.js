@@ -422,12 +422,13 @@
     tiles.forEach(function (t) { t.disabled = true; });
     var fbEl = document.getElementById('mockFeedback');
     var btn = document.getElementById('mockBtn');
-    if (i === q.a) { st.correct++; tiles[i].classList.add('correct'); if (fb()) fb().correct(); }
+    if (i === q.a) { st.correct++; tiles[i].classList.add('correct'); if (fb()) fb().correct(); mascotFlash('celebrating', 1500); }
     else {
       st.wrong++;
       S.saveMistake({ q: q.q, module: q.m, correct: q.o[q.a], mine: q.o[i] });
       tiles[i].classList.add('wrong'); if (tiles[q.a]) tiles[q.a].classList.add('correct');
       if (fb()) fb().wrong();
+      mascotFlash('sad', 2000);
     }
     if (fbEl) fbEl.innerHTML = '<p class="muted">' + M.renderMath(q.e) + '</p>';
     st.phase = 'feedback';
@@ -502,6 +503,7 @@
   var TUTOR_SYN = { compound: 'qa-si-ci', ci: 'qa-si-ci', interest: 'qa-si-ci', jumbles: 'va-pj', para: 'va-pj', seating: 'di-seat', arrangement: 'di-seat', blood: 'di-blood', relation: 'di-blood', relations: 'di-blood', probability: 'qa-prob', permutation: 'qa-pc', combination: 'qa-pc', venn: 'di-venn', cubes: 'di-cubes', cube: 'di-cubes', percentage: 'qa-percent', percentages: 'qa-percent', profit: 'qa-pl', loss: 'qa-pl', mixture: 'qa-mix', mixtures: 'qa-mix', ratio: 'qa-ratio', log: 'qa-log', logs: 'qa-log', logarithm: 'qa-log', logarithms: 'qa-log', function: 'qa-func', functions: 'qa-func', inequality: 'qa-ineq', progressions: 'qa-prog', progression: 'qa-prog', triangles: 'qa-tri', triangle: 'qa-tri', circles: 'qa-circ', circle: 'qa-circ', mensuration: 'qa-mens', coordinate: 'qa-coord', geometry: 'qa-tri', vocabulary: 'va-vocab', vocab: 'va-vocab', reasoning: 'va-cr', critical: 'va-cr', tables: 'di-tables', table: 'di-tables', charts: 'di-charts', chart: 'di-charts', puzzles: 'di-puzzles', puzzle: 'di-puzzles', games: 'di-games', game: 'di-games', speed: 'qa-tsd', distance: 'qa-tsd', average: 'qa-mix', alligation: 'qa-mix', number: 'qa-num', numbers: 'qa-num', inference: 'va-rc-inf', tone: 'va-rc-tone', summary: 'va-ps', odd: 'va-ooo' };
   var TUTOR_PHRASES = [['time speed distance', 'qa-tsd'], ['time and work', 'qa-tw'], ['compound interest', 'qa-si-ci'], ['simple interest', 'qa-si-ci'], ['para jumbles', 'va-pj'], ['seating arrangement', 'di-seat'], ['blood relation', 'di-blood'], ['blood relations', 'di-blood'], ['profit and loss', 'qa-pl'], ['profit loss', 'qa-pl'], ['number system', 'qa-num'], ['reading comprehension', 'va-rc-inf'], ['critical reasoning', 'va-cr'], ['time management', 'qa-tw']];
   var tutorAnswerText = '';
+  var tutorAskToken = 0; // a newer doubt cancels an older pending answer
   function tutorMatch(q) {
     var raw = q.toLowerCase();
     for (var i = 0; i < TUTOR_PHRASES.length; i++) {
@@ -577,10 +579,27 @@
   var pomActive = false;
   function syncFloatPom() {
     var el = document.getElementById('floatPom');
+    if (el) {
+      if (!pomActive || pomLeft <= 0) { el.classList.add('hidden'); }
+      else {
+        el.classList.remove('hidden');
+        el.innerHTML = ic('timer') + (pomMode === 'break' ? 'Break ' : 'Focus ') + fmtTime(Math.max(0, pomLeft));
+      }
+    }
+    syncFloatKuki(); // pom-on lifts Kuki above the pill; also clears when it stops
+  }
+
+  // ---- Floating Kuki ----
+  var KUKI_HIDDEN_KEY = 'catprep.v1.kuki_hidden';
+  function kukiHidden() { try { return localStorage.getItem(KUKI_HIDDEN_KEY) === '1'; } catch (e) { return false; } }
+  function syncFloatKuki() {
+    var el = document.getElementById('floatKuki');
     if (!el) return;
-    if (!pomActive || pomLeft <= 0) { el.classList.add('hidden'); return; }
-    el.classList.remove('hidden');
-    el.innerHTML = ic('timer') + (pomMode === 'break' ? 'Break ' : 'Focus ') + fmtTime(Math.max(0, pomLeft));
+    // Inside #appShell, so it is hidden on the login screen by itself.
+    // pom-on lifts Kuki above the floating Pomodoro pill when it runs.
+    var shellHidden = document.getElementById('appShell').classList.contains('hidden');
+    el.classList.toggle('hidden', shellHidden || kukiHidden());
+    el.classList.toggle('pom-on', pomActive);
   }
 
   // ---- Tools ----
@@ -675,6 +694,7 @@
     main.innerHTML = '<div class="card"><h2>Settings</h2><p>Signed in as: <b id="whoami">—</b></p>' +
       '<h3>Sound</h3><p><button class="btn secondary" id="soundToggleBtn" onclick="CatApp.toggleSound()">Turn sound off</button></p>' +
       '<p><button class="btn secondary" data-no-tap onclick="CatApp.testSound()">Test sound</button> <span id="soundTestMsg" class="muted"></span></p>' +
+      '<h3>Kuki</h3><p><button class="btn secondary" id="kukiToggleBtn" onclick="CatApp.toggleFloatKuki()">' + (kukiHidden() ? 'Show Kuki' : 'Hide Kuki') + '</button></p>' +
       '<h3>Backup</h3><p><button class="btn secondary" onclick="CatApp.exportData()">Export my progress</button></p><textarea id="importBox" placeholder="Paste an exported backup here to import"></textarea><button class="btn secondary" onclick="CatApp.importData()">Import backup</button>' +
       '<h3>Advanced setup</h3><p class="muted">Project URL and key, saved in this browser only.</p>' +
       '<label>Project URL <input id="cfgUrl2" placeholder="https://your-project-url"></label><label>Key <input id="cfgKey2" placeholder="Paste your key here"></label><button class="btn" onclick="CatApp.saveCfg()">Save in this browser</button></div>';
@@ -685,6 +705,13 @@
   // ---- public API ----
   window.CatApp = {
     tab: showTab,
+    openTutor: function () { showTab('tutor'); },
+    hideFloatKuki: function () { try { localStorage.setItem(KUKI_HIDDEN_KEY, '1'); } catch (e) {} syncFloatKuki(); showToast('Kuki hidden — show again from Settings.'); },
+    toggleFloatKuki: function () {
+      try { localStorage.setItem(KUKI_HIDDEN_KEY, kukiHidden() ? '0' : '1'); } catch (e) {}
+      syncFloatKuki();
+      var b = document.getElementById('kukiToggleBtn'); if (b) b.textContent = kukiHidden() ? 'Show Kuki' : 'Hide Kuki';
+    },
     renderHome: function () { renderHUD(); renderRail(); if (currentTab === 'learn' && !currentModule && !mockState) renderLearn(); },
     backToLearn: function () { if (T) T.stop(); currentModule = null; lesson = null; if (lessonOrigin === 'course') renderCourse(); else renderLearn(); },
     openModule: function (id) { lessonOrigin = 'learn'; currentModule = id; renderModule(id); },
@@ -700,7 +727,17 @@
       var q = inp ? inp.value.trim() : '';
       if (!q) { var b = document.getElementById('tutorAnswer'); if (b) b.innerHTML = '<div class="card"><p class="muted">Type a doubt first.</p></div>'; return; }
       if (fb() && fb().click) fb().click();
-      renderTutorAnswer(tutorMatch(q));
+      // Kuki thinks first, so the thinking face is visible before the
+      // answer lands. A newer doubt cancels an older pending answer.
+      var tk = ++tutorAskToken;
+      if (window.CatMascot) { try { window.CatMascot.set('thinking'); } catch (e) {} }
+      var box = document.getElementById('tutorAnswer');
+      if (box) box.innerHTML = '<div class="card"><p class="muted">Kuki is thinking…</p></div>';
+      setTimeout(function () {
+        if (tk !== tutorAskToken) return;
+        renderTutorAnswer(tutorMatch(q));
+        if (window.CatMascot) { try { window.CatMascot.set('idle'); } catch (e) {} }
+      }, 500);
     },
     tutorChip: function (c) { var inp = document.getElementById('tutorInput'); if (inp) inp.value = c; CatApp.askTutor(); },
     tutorSpeak: function () {
@@ -859,6 +896,8 @@
   var soundBtn = document.getElementById('soundBtn');
   if (soundBtn) soundBtn.addEventListener('click', function () { if (fb()) { var m = fb().toggleMute(); if (!m) fb().click(); } syncSoundBtn(); });
   syncSoundBtn();
+  var kukiHideBtn = document.getElementById('floatKukiHide');
+  if (kukiHideBtn) kukiHideBtn.addEventListener('click', function () { CatApp.hideFloatKuki(); });
   // One quiet tap sound for every tap. Elements that play their own sound
   // (tabs, CHECK / CONTINUE, quest claim, video watched, flashcard rating,
   // sound toggle, sign-in) carry data-no-tap and are skipped, so no tap
@@ -917,6 +956,7 @@
     renderNav(); renderHUD(); renderRail();
     S.pullFromSupabase().then(function () { renderHUD(); renderRail(); if (currentTab === 'learn' && !currentModule) renderLearn(); });
     renderLearn();
+    syncFloatKuki(); // floating Kuki appears once signed in, never on the login screen
   }
   function setAuthStatus(msg, tone) {
     var el = document.getElementById('authMsg');

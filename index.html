@@ -41,6 +41,12 @@
   </div>
   <nav id="bottomnav" aria-label="Sections"></nav>
   <button id="floatPom" class="float-pom hidden" type="button" onclick="CatApp.tab('tools')" aria-label="Open timer"></button>
+  <div id="floatKuki" class="float-kuki hidden">
+    <button id="floatKukiBtn" type="button" data-no-tap onclick="CatApp.openTutor()" aria-label="Ask Kuki">
+      <wobnimo-mascot character="mochi" state="idle" style="width:56px;height:56px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="56" height="56">
+    </button>
+    <button id="floatKukiHide" type="button" aria-label="Hide Kuki"><span data-icon="x"></span></button>
+  </div>
   <div id="moreSheet" class="sheet hidden" role="dialog" aria-label="More sections">
     <div class="sheet-card" id="moreSheetCard"></div>
   </div>
