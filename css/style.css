@@ -1,0 +1,111 @@
+/* CAT Prep Hub — Duolingo-style, mobile-first, dark/light via CSS variables.
+   Icons: inline SVG, Lucide style (MIT, https://lucide.dev) — see js/icons.js.
+   Colours: Duolingo green #58cc02 (button face), darker green #46a302 (3D
+   shadow), yellow #ffc800, orange #ff9600, sky #1cb0f6, purple #ce82ff,
+   red #ff4b4b. Cards are super-rounded (20-24px), buttons are chunky 3D. */
+:root{
+  --green:#58cc02; --green-dark:#46a302; --green-soft:#d7ffb8;
+  --yellow:#ffc800; --yellow-dark:#cc9f00; --orange:#ff9600; --orange-dark:#d97e00;
+  --blue:#1cb0f6; --blue-dark:#1899d6; --purple:#ce82ff; --purple-dark:#a568cc;
+  --red:#ff4b4b; --red-dark:#d33131;
+  --bg:#ffffff; --surface:#ffffff; --surface2:#f7f7f7; --text:#3c3c3c; --muted:#777777;
+  --border:#e5e5e5; --border2:#afafaf; --shadow:0 2px 0 rgba(0,0,0,.08);
+  --nav-bg:#ffffff; --quest-bg:#58cc02; --quest-text:#ffffff;
+}
+[data-theme="dark"]{
+  --bg:#131f24; --surface:#202f36; --surface2:#2b3d46; --text:#f7f7f7; --muted:#a5b4b9;
+  --border:#37464f; --border2:#52656d; --shadow:0 2px 0 rgba(0,0,0,.4);
+  --nav-bg:#202f36; --green-soft:#2a4a1e;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;font-size:16px}
+a{color:var(--blue-dark)}
+[data-theme="dark"] a{color:var(--blue)}
+h1,h2,h3{line-height:1.25}
+h2{font-size:24px;font-weight:800;margin:0 0 10px}
+h3{font-size:19px;font-weight:800;margin:0 0 8px}
+/* Icons: same size / stroke as the text next to them, currentColor follows theme */
+.icon{width:20px;height:20px;vertical-align:-4px;flex:none}
+.icon-lg{width:28px;height:28px}
+.btn .icon{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+.nav-btn .icon{width:24px;height:24px;vertical-align:middle}
+header{position:sticky;top:0;background:var(--nav-bg);border-bottom:2px solid var(--border);padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:20}
+header h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.2px}
+header h1 span{font-size:12px;color:var(--muted);display:block;font-weight:600}
+header .logo{width:44px;height:44px;flex:none;border-radius:12px}
+main{max-width:900px;margin:0 auto;padding:16px 14px 120px}
+.card{background:var(--surface);border:2px solid var(--border);border-radius:22px;padding:20px;margin:14px 0;box-shadow:var(--shadow)}
+.card h2{margin-top:0}
+.card h2 .icon{width:24px;height:24px;vertical-align:-4px;margin-right:6px}
+.muted{color:var(--muted);font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:2px solid var(--border);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;margin:2px}
+.pill .icon{width:14px;height:14px}
+.pill-green{background:var(--green-soft);border-color:var(--green);color:var(--green-dark)}
+[data-theme="dark"] .pill-green{color:#8ee06a}
+.pill-blue{background:#ddf4ff;border-color:var(--blue);color:var(--blue-dark)}
+[data-theme="dark"] .pill-blue{background:#123a4d;color:#7ed0f7}
+.pill-amber{background:#fff3c4;border-color:var(--yellow);color:#8a6d00}
+[data-theme="dark"] .pill-amber{background:#4d3d00;color:#ffd94d}
+/* Chunky 3D Duolingo buttons */
+.btn{background:var(--green);color:#fff;border:0;border-bottom:4px solid var(--green-dark);border-radius:14px;padding:12px 18px;cursor:pointer;font-size:15px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;margin:4px 4px 4px 0;text-decoration:none;display:inline-block}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(3px);border-bottom-width:1px}
+.btn.secondary{background:var(--surface);color:var(--text);border:2px solid var(--border);border-bottom:4px solid var(--border2)}
+.btn.secondary:active{border-bottom-width:2px}
+.btn.warn{background:var(--yellow);color:#4b4b4b;border-bottom:4px solid var(--yellow-dark)}
+.btn.blue{background:var(--blue);border-bottom-color:var(--blue-dark)}
+.btn.red{background:var(--red);border-bottom-color:var(--red-dark)}
+input,select,textarea{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);margin:6px 0;font-size:15px;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--blue);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+/* Game stat tiles */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.stat-tile{background:var(--surface2);border:2px solid var(--border);border-radius:18px;padding:12px 8px;text-align:center}
+.stat-tile .icon{width:26px;height:26px;display:block;margin:0 auto 4px}
+.stat-tile .num{font-size:24px;font-weight:800;line-height:1.1;display:block}
+.stat-tile .lbl{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted);letter-spacing:.5px}
+.stat-tile.xp{color:var(--yellow-dark)} .stat-tile.xp .icon{color:var(--yellow-dark)}
+.stat-tile.streak{color:#ff6b35} .stat-tile.streak .icon{color:#ff6b35}
+.stat-tile.level{color:var(--blue-dark)} .stat-tile.level .icon{color:var(--blue-dark)}
+.stat-tile.modules{color:var(--green-dark)} .stat-tile.modules .icon{color:var(--green-dark)}
+[data-theme="dark"] .stat-tile.xp{color:#ffd94d} [data-theme="dark"] .stat-tile.level{color:#7ed0f7} [data-theme="dark"] .stat-tile.modules{color:#8ee06a}
+/* Bright green quest banner */
+.quest-banner{background:var(--quest-bg);color:var(--quest-text);border-radius:22px;padding:18px 20px;margin:14px 0;border-bottom:4px solid var(--green-dark)}
+.quest-banner h2{color:#fff;margin:0 0 8px}
+.quest-banner .btn{background:#fff;color:var(--green-dark);border-bottom-color:#d7ffb8}
+.bar{height:16px;background:var(--surface2);border:2px solid var(--border);border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--green);border-radius:999px}
+.video{border:2px solid var(--border);border-radius:18px;padding:14px;background:var(--surface2);margin:10px 0}
+.video h4{margin:0 0 6px;font-size:16px}
+.video h4 .icon{color:var(--red);width:22px;height:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:2px solid var(--border);padding:10px 8px;text-align:left;vertical-align:top}
+th{font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.5px;color:var(--muted)}
+.hidden{display:none!important}
+.timer{font-size:48px;font-weight:800;text-align:center;color:var(--green-dark)}
+[data-theme="dark"] .timer{color:#8ee06a}
+.flash{font-size:22px;text-align:center;padding:28px;border:2px dashed var(--border2);border-radius:18px;margin:12px 0;font-weight:700}
+.kuki-img{width:72px;height:72px;border-radius:50%;background:var(--green-soft);border:3px solid var(--green);padding:4px}
+.kuki-row{display:flex;gap:14px;align-items:center}
+.sec-tag{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
+.sec-QA{color:var(--green-dark)} .sec-VARC{color:var(--blue-dark)} .sec-DILR{color:var(--purple-dark)}
+[data-theme="dark"] .sec-QA{color:#8ee06a} [data-theme="dark"] .sec-VARC{color:#7ed0f7} [data-theme="dark"] .sec-DILR{color:#e0aaff}
+.flag{border-color:var(--red);background:#fff0f0}
+[data-theme="dark"] .flag{background:#3d1f1f}
+/* Bottom tab bar — fixed on mobile, like the Muse space */
+nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:2px;background:var(--nav-bg);border-top:2px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+nav#tabs::-webkit-scrollbar{display:none}
+nav#tabs button,.nav-btn{flex:1 0 64px;min-width:64px;border:0;background:transparent;color:var(--muted);border-radius:14px;padding:6px 2px 4px;cursor:pointer;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav#tabs button.active{color:var(--green-dark);background:var(--green-soft)}
+[data-theme="dark"] nav#tabs button.active{color:#8ee06a}
+nav#tabs button .icon{width:24px;height:24px}
+@media(min-width:700px){
+  nav#tabs{position:sticky;top:65px;bottom:auto;border:2px solid var(--border);border-radius:18px;margin:12px auto;max-width:900px;padding:8px}
+  main{padding-bottom:40px}
+}
+@media(max-width:600px){
+  header h1{font-size:17px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .card{padding:16px}
+  h2{font-size:21px}
+}

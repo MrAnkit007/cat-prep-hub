@@ -1,0 +1,10 @@
+# Secrets — never commit these
+js/config.js
+.env
+.env.local
+*.pem
+*.key
+# OS / editor
+.DS_Store
+node_modules/
+*.log

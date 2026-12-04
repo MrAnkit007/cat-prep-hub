@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAT Prep Hub — Akash | CAT 2027</title>
+<meta name="description" content="All-in-one free CAT preparation hub: Start Here guide, 36 modules with best videos, mocks, revision, Pomodoro, XP and streaks.">
+<link rel="stylesheet" href="css/style.css">
+<!-- Icons: inline SVG, Lucide style (MIT, https://lucide.dev) — see js/icons.js. No icon CDN, API or key. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js" onerror="/* config.js is optional; use Settings tab instead */"></script>
+</head>
+<body>
+<header>
+  <img src="assets/kuki.svg" alt="Kuki the hornbill" width="44" height="44">
+  <h1>CAT Prep Hub <span>Akash • CAT 2027 • Guwahati • Free, all-in-one</span></h1>
+  <span style="flex:1"></span>
+  <button class="btn secondary" id="themeBtn" type="button"><span data-icon="moon"></span><span id="themeLabel">Dark</span></button>
+  <button class="btn secondary" id="logoutBtn" type="button" style="display:none"><span data-icon="log-out"></span>Log out</button>
+</header>
+
+<!-- Login / sign-up: app is protected, no data until logged in -->
+<section id="authScreen" style="max-width:520px;margin:24px auto;padding:0 14px">
+  <div class="card">
+    <h2>Log in to your CAT Prep Hub</h2>
+    <p class="muted">One account per learner. Your progress, XP, streaks, mocks and mistakes sync across phone and laptop through Supabase. No data is shown until you log in.</p>
+    <p id="authMsg" class="muted"></p>
+    <label>Email <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
+    <label>Password <input id="authPass" type="password" placeholder="At least 6 characters" autocomplete="current-password"></label>
+    <button class="btn" id="loginBtn" type="button">Log in</button>
+    <button class="btn secondary" id="signupBtn" type="button">Sign up</button>
+    <button class="btn secondary" id="magicBtn" type="button">Email me a magic link</button>
+    <p class="muted">Supabase not set up yet? The app still works offline (progress saved on this device only). Add your Supabase URL + anon key in Settings after logging in — or before, below.</p>
+    <details><summary>Supabase setup (first time only)</summary>
+      <label>Supabase URL <input id="cfgUrl" placeholder="https://YOUR-PROJECT.supabase.co"></label>
+      <label>Anon key <input id="cfgKey" placeholder="YOUR-ANON-KEY-HERE"></label>
+      <button class="btn secondary" id="saveCfgBtn" type="button">Save in this browser</button>
+      <p class="muted">Anon key is safe to expose in a public client — it is protected by Row Level Security. NEVER paste the service_role key anywhere in this app or repo.</p>
+    </details>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+<nav id="tabs" aria-label="Sections">
+  <button data-tab="home" class="nav-btn active"><span data-icon="home"></span>Home</button>
+  <button data-tab="start" class="nav-btn"><span data-icon="compass"></span>Start Here</button>
+  <button data-tab="learn" class="nav-btn"><span data-icon="graduation-cap"></span>Learn</button>
+  <button data-tab="mocks" class="nav-btn"><span data-icon="clipboard-list"></span>Mocks</button>
+  <button data-tab="revise" class="nav-btn"><span data-icon="refresh-cw"></span>Revise</button>
+  <button data-tab="tools" class="nav-btn"><span data-icon="timer"></span>Tools</button>
+  <button data-tab="colleges" class="nav-btn"><span data-icon="landmark"></span>Colleges</button>
+  <button data-tab="resources" class="nav-btn"><span data-icon="link"></span>Resources</button>
+  <button data-tab="deadlines" class="nav-btn"><span data-icon="calendar"></span>Dates</button>
+  <button data-tab="settings" class="nav-btn"><span data-icon="settings"></span>Settings</button>
+</nav>
+<main id="main"></main>
+</div>
+
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/tutor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
