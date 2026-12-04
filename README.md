@@ -37,6 +37,52 @@ the hub's Duolingo green (#58cc02).
 > **CAT 2027 dates are ESTIMATES** until IIMCAT announces them.
 > Official site: https://iimcat.ac.in
 
+## Animations & sound — interesting, not irritating, not unreal
+
+Restraint is the rule. Small feedback per answer, big celebration only
+for lesson / mock / level-up / streak milestone. No confetti on every
+correct answer in a 68-question mock, no fanfare per answer, no
+animated card on every tab, no flashing, no persistent animated
+background.
+
+- Sounds (`js/feedback.js`, `window.CatFeedback`, ~150 lines, no audio
+  files, no key, no library): synthesised in code with the Web Audio API
+  (OscillatorNode + GainNode). One consistent set of soft sine/triangle
+  tones, every effect <1s, most <0.5s, master volume 0.5, quiet by
+  default. `click` soft pop <0.15s (primary buttons only);
+  `correct` bright C-E-G chime ~0.42s; `wrong` soft low descending tone
+  ~0.3s, never a harsh buzz; `xp` single coin ping; `streak(n)`
+  escalating notes, more notes = higher streak, capped at 5;
+  `levelUp` C-E-G-C fanfare ~0.8s; `questComplete` sparkle arpeggio
+  ~0.4s; `pomodoroDone` bell ding ~0.5s.
+- Confetti: canvas-confetti 1.9.4, **ISC licence**, CDN
+  `https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js`
+  (~4-6 KB gz). `burstSmall` 40 particles, colours #58cc02/#1cb0f6/#ffc800,
+  spread 70; `burstBig` 150 particles + side cannons, only for mock
+  finish / level-up. If the CDN fails, sounds still work and nothing
+  throws.
+- Wiring: correct quiz answer — chime + small burst + Mochi celebrating
+  (260ms bounce so it is seen before moving on); correct mock answer —
+  chime only, no confetti in a 68-question mock; wrong answer — soft
+  tone only, no confetti, Mochi sad; video watched / flashcard — coin
+  ping + "+XP" toast; quest claim — sparkle + small burst; module
+  mastery 80%+ — sparkle + small burst, or fanfare + big burst if that
+  XP crossed a level; mock finish — fanfare + big burst; Pomodoro focus
+  finish — bell + small burst; streak raised (first XP of a new day) —
+  escalating notes.
+- CSS (`css/style.css`, hand-written, Duolingo easings only, no new
+  library): correct-answer bounce `cubic-bezier(.34,1.56,.64,1)`,
+  wrong-answer small shake, XP toast float-up fade, level-up modal
+  zoom-in. All 200-300ms.
+- Mute: header Sound button (next to the theme button) and a Sound row
+  in Settings, both calling `CatFeedback.toggleMute()`. Persisted in
+  localStorage `catprep.v1.sound_muted`, default sound ON but quiet.
+  Audio unlocks only on the first user gesture (click/tap), never on
+  page load. Nothing plays on page load.
+- Reduced motion: `prefers-reduced-motion: reduce` disables confetti
+  (also via confetti's `disableForReducedMotion`) and the CSS animations,
+  leaving only a simple fade.
+
 ## Icons — no emojis, no API, no key
 
 All icons in the app are **inline SVG in the Lucide style** (24×24,

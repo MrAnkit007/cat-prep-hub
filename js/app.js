@@ -12,6 +12,17 @@
   function refreshMascot() { if (window.CatMascot) { try { window.CatMascot.refresh(); } catch (e) {} } }
   function mascotSet(s) { if (window.CatMascot) { try { window.CatMascot.set(s); } catch (e) {} } }
   function mascotFlash(s, ms) { if (window.CatMascot) { try { window.CatMascot.flash(s, ms); } catch (e) {} } }
+  function fb() { return window.CatFeedback || null; }
+  // Small floating "+10 XP" toast, floats up and fades (900ms, CSS .xp-toast).
+  function showXpToast(text) {
+    try {
+      var t = document.createElement('div');
+      t.className = 'xp-toast'; t.textContent = text;
+      document.body.appendChild(t);
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 950);
+    } catch (e) {}
+  }
+  function levelBefore() { return 1 + Math.floor(S.state.xp / 200); }
   function showTab(t) {
     currentTab = t;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === t); });
@@ -109,7 +120,17 @@
         '<button class="btn" onclick="CatApp.retryQuiz()">Retry quiz</button>';
       S.saveModule(quizState.m.id, { mastery: Math.max((S.state.modules[quizState.m.id] || {}).mastery || 0, pct), completed: pct >= 80, best: Math.max((S.state.modules[quizState.m.id] || {}).best || 0, quizState.correct) });
       S.saveAttempt('quiz', { module_id: quizState.m.id, score: quizState.correct, total: quizState.qs.length });
-      if (pct >= 80) { S.addXp(20, 'module_complete', quizState.m.id); mascotFlash('celebrating', 3000); } else mascotFlash('sad', 2500);
+      if (pct >= 80) {
+        var lvBefore = levelBefore();
+        S.addXp(20, 'module_complete', quizState.m.id);
+        mascotFlash('celebrating', 3000);
+        if (box) box.classList.add('levelup-modal');
+        // Module mastered is a milestone, not a per-answer event: bigger feedback.
+        if (fb()) {
+          if (level() > lvBefore) { fb().levelUp(); fb().burstBig(); } else { fb().questComplete(); fb().burstSmall(); }
+        }
+        showXpToast('+20 XP — module mastered');
+      } else mascotFlash('sad', 2500);
       return;
     }
     box.innerHTML = '<p><b>Q' + (quizState.idx + 1) + '.</b> ' + esc(q.q) + '</p>' +
@@ -137,10 +158,13 @@
     var st = mockState, q = st.qs[st.idx];
     if (!q) {
       var score = st.correct * 3 - st.wrong;
-      main.innerHTML = '<div class="card"><h2>' + esc(st.def.name) + ' — done</h2><p><b>Score: ' + score + ' / ' + (st.qs.length * 3) + '</b> • Correct ' + st.correct + ' • Wrong ' + st.wrong + ' • Unattempted ' + (st.qs.length - st.correct - st.wrong) + '</p><p class="muted">Analyse it today: which 3 topics cost you the most? Put them in Revise → Mistake Book.</p><button class="btn" onclick="CatApp.endMock()">Back to mocks</button></div>';
+      main.innerHTML = '<div class="card levelup-modal"><h2>' + esc(st.def.name) + ' — done</h2><p><b>Score: ' + score + ' / ' + (st.qs.length * 3) + '</b> • Correct ' + st.correct + ' • Wrong ' + st.wrong + ' • Unattempted ' + (st.qs.length - st.correct - st.wrong) + '</p><p class="muted">Analyse it today: which 3 topics cost you the most? Put them in Revise → Mistake Book.</p><button class="btn" onclick="CatApp.endMock()">Back to mocks</button></div>';
       S.saveAttempt('mock', { mock_id: st.def.id, mock_type: st.def.type, score: score, total: st.qs.length * 3, correct: st.correct, wrong: st.wrong, unattempted: st.qs.length - st.correct - st.wrong, time_seconds: Math.round((Date.now() - st.started) / 1000) });
       S.addXp(30, 'mock', st.def.id);
       mascotFlash('celebrating', 3000);
+      // Mock finish is a big event: fanfare + big confetti, once per mock.
+      if (fb()) { fb().levelUp(); fb().burstBig(); }
+      showXpToast('+30 XP — mock finished');
       return;
     }
     main.innerHTML = '<div class="card"><h2>' + esc(st.def.name) + ' — Q' + (st.idx + 1) + ' / ' + st.qs.length + '</h2><p>' + esc(q.q) + '</p>' +
@@ -181,9 +205,11 @@
     main.innerHTML = '<div class="card"><h2>Settings</h2><p>Logged in as: <b id="whoami">—</b></p>' +
       '<h3>Supabase setup</h3><p class="muted">Paste your Project URL + anon key once. Stored in this browser only, never in the repo. Anon key is public-safe (RLS protects your data). NEVER paste the service_role key.</p>' +
       '<label>Supabase URL <input id="cfgUrl2" placeholder="https://YOUR-PROJECT.supabase.co"></label><label>Anon key <input id="cfgKey2" placeholder="YOUR-ANON-KEY-HERE"></label><button class="btn" onclick="CatApp.saveCfg()">Save in this browser</button>' +
+      '<h3>Sound</h3><p class="muted">Short, quiet sounds for correct answers, XP and celebrations. Saved on this device. Sound never plays on page load — only after you tap something.</p><p><button class="btn secondary" id="soundToggleBtn" onclick="CatApp.toggleSound()">Turn sound off</button></p>' +
       '<h3>Backup</h3><p><button class="btn secondary" onclick="CatApp.exportData()">Export my progress (JSON)</button></p><textarea id="importBox" placeholder="Paste an exported JSON backup here to import"></textarea><button class="btn secondary" onclick="CatApp.importData()">Import backup</button>' +
       '<h3>Voice</h3><p class="muted">Tutor uses the browser Web Speech API only — no key, no ElevenLabs. If Speak does not work, use Chrome or Edge on a normal browser (it did not work reliably inside Muse). Text + visuals always work.</p></div>';
     window.CatSupabase.getUser().then(function (u) { var el = document.getElementById('whoami'); if (el) el.textContent = u ? u.email : 'Not logged in'; });
+    syncSoundBtn();
   }
 
   // ---- public API used by inline onclick handlers
@@ -193,13 +219,24 @@
     openModule: function (id) { currentModule = id; renderModule(id); },
     retryQuiz: function () { renderModule(currentModule); },
     answerQuiz: function (i) {
+      if (quizState.busy) return; quizState.busy = true;
       var q = quizState.qs[quizState.idx];
-      if (i === q.a) { quizState.correct++; S.addXp(10, 'quiz', quizState.m.id); mascotFlash('celebrating', 2000); }
-      else { S.saveMistake({ q: q.q, module: quizState.m.id, correct: q.o[q.a], mine: q.o[i] }); mascotFlash('sad', 2500); alert('Not quite. ' + q.e + ' Kuki says: no worry, try the next one — small steps.'); }
-      quizState.idx++; renderQuiz();
+      var box = document.getElementById('quizBox');
+      function advance() { quizState.busy = false; quizState.idx++; renderQuiz(); }
+      if (i === q.a) {
+        quizState.correct++; S.addXp(10, 'quiz', quizState.m.id); mascotFlash('celebrating', 2000);
+        if (fb()) { fb().correct(); fb().burstSmall(); }
+        if (box) box.classList.add('ans-correct');
+        setTimeout(advance, 260); // let the small bounce be seen before moving on
+      } else {
+        S.saveMistake({ q: q.q, module: quizState.m.id, correct: q.o[q.a], mine: q.o[i] }); mascotFlash('sad', 2500);
+        if (fb()) fb().wrong(); // sound only, no confetti on a wrong answer
+        if (box) box.classList.add('ans-wrong');
+        setTimeout(function () { alert('Not quite. ' + q.e + ' Kuki says: no worry, try the next one — small steps.'); advance(); }, 300);
+      }
     },
-    watchVideo: function (moduleId, url) { S.saveVideoWatch(moduleId, url); S.addXp(15, 'video_watched', moduleId); mascotFlash('celebrating', 2000); alert('Marked as watched. +15 XP.'); renderLearn(); },
-    claimQuest: function (id) { S.addXp(10, 'quest', id); mascotFlash('celebrating', 2500); alert('Quest claimed. +10 XP.'); renderHome(); },
+    watchVideo: function (moduleId, url) { S.saveVideoWatch(moduleId, url); S.addXp(15, 'video_watched', moduleId); mascotFlash('celebrating', 2000); if (fb()) fb().xp(); showXpToast('+15 XP'); alert('Marked as watched. +15 XP.'); renderLearn(); },
+    claimQuest: function (id) { S.addXp(10, 'quest', id); mascotFlash('celebrating', 2500); if (fb()) { fb().questComplete(); fb().burstSmall(); } showXpToast('+10 XP'); alert('Quest claimed. +10 XP.'); renderHome(); },
     testMascot: function (state) {
       // Preview on Home: speaking / celebrating / sad return to idle after a few seconds.
       if (state === 'idle') mascotSet('idle');
@@ -216,12 +253,14 @@
       var days = [1, 3, 7, 30][ease] || 1;
       var due = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
       S.state.flashcards[id] = { ease: ease, due: due, reviews: (S.state.flashcards[id] || {}).reviews + 1 || 1 };
-      S.saveLocal(); S.addXp(5, 'flashcard', id); renderRevise();
+      S.saveLocal(); S.addXp(5, 'flashcard', id); if (fb()) fb().xp(); showXpToast('+5 XP'); renderRevise();
     },
     startMock: function (id) { startMock(id); },
     answerMock: function (i) {
       var q = mockState.qs[mockState.idx];
-      if (i === -1) { /* skip */ } else if (i === q.a) { mockState.correct++; mascotFlash('celebrating', 1500); } else { mockState.wrong++; S.saveMistake({ q: q.q, module: q.m, correct: q.o[q.a], mine: q.o[i] }); mascotFlash('sad', 2000); }
+      // Mock answers: sound only. No confetti per answer in a 68-question
+      // mock — that would be irritating; the big burst is at mock finish.
+      if (i === -1) { /* skip */ } else if (i === q.a) { mockState.correct++; mascotFlash('celebrating', 1500); if (fb()) fb().correct(); } else { mockState.wrong++; S.saveMistake({ q: q.q, module: q.m, correct: q.o[q.a], mine: q.o[i] }); mascotFlash('sad', 2000); if (fb()) fb().wrong(); }
       mockState.idx++; renderMockRun();
     },
     endMock: function () { mockState = null; renderMocks(); },
@@ -230,7 +269,7 @@
       clearInterval(pomInterval);
       pomInterval = setInterval(function () {
         pomLeft--; var el = document.getElementById('pomTime'); if (el) el.textContent = fmtTime(Math.max(0, pomLeft));
-        if (pomLeft <= 0) { clearInterval(pomInterval); S.savePomodoro(mins, pomMode); if (pomMode === 'focus') S.addXp(15, 'pomodoro', ''); mascotFlash('celebrating', 3000); alert('Pomodoro done! +15 XP. Take a break.'); renderTools(); }
+        if (pomLeft <= 0) { clearInterval(pomInterval); S.savePomodoro(mins, pomMode); if (pomMode === 'focus') { S.addXp(15, 'pomodoro', ''); if (fb()) { fb().pomodoroDone(); fb().burstSmall(); } showXpToast('+15 XP'); } else if (fb()) fb().pomodoroDone(); mascotFlash('celebrating', 3000); alert('Pomodoro done! +15 XP. Take a break.'); renderTools(); }
       }, 1000);
       var el = document.getElementById('pomTime'); if (el) el.textContent = fmtTime(pomLeft);
     },
@@ -240,6 +279,7 @@
       if (!e || !ev || !d) { alert('Fill in exam, event and date.'); return; }
       S.state.learnerDeadlines.push({ exam: e, event: ev, date: d }); S.saveLocal(); renderDeadlines();
     },
+    toggleSound: function () { if (fb()) { var m = fb().toggleMute(); if (!m) fb().click(); } syncSoundBtn(); renderSettings(); },
     saveCfg: function () {
       var u = (document.getElementById('cfgUrl2') || {}).value || (document.getElementById('cfgUrl') || {}).value;
       var k = (document.getElementById('cfgKey2') || {}).value || (document.getElementById('cfgKey') || {}).value;
@@ -259,6 +299,23 @@
     var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next); localStorage.setItem('catprep.v1.theme', next); syncThemeBtn();
   }); syncThemeBtn();
+
+  // ---- sound toggle (header button + Settings row, same state)
+  function syncSoundBtn() {
+    var muted = fb() ? fb().isMuted() : false;
+    var btn = document.getElementById('soundBtn');
+    if (btn) { var ic = window.CatIcons ? window.CatIcons.icon(muted ? 'volume-x' : 'volume-2') : ''; btn.innerHTML = ic + '<span id="soundLabel">' + (muted ? 'Muted' : 'Sound') + '</span>'; }
+    var t = document.getElementById('soundToggleBtn');
+    if (t) t.textContent = muted ? 'Turn sound on' : 'Turn sound off';
+  }
+  var soundBtn = document.getElementById('soundBtn');
+  if (soundBtn) soundBtn.addEventListener('click', function () { if (fb()) { var m = fb().toggleMute(); if (!m) fb().click(); } syncSoundBtn(); });
+  syncSoundBtn();
+  // Soft click only on primary buttons, not on every tap.
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button.btn:not(.secondary)') : null;
+    if (b && fb()) fb().click();
+  });
 
   // ---- Supabase: hide the setup box when the app is already configured
   try {

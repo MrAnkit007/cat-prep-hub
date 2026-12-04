@@ -35,13 +35,22 @@
     }
   }
   function addXp(n, reason, refId) {
+    var streakBefore = state.streak;
     state.xp += n; touchDay(); saveLocal();
+    // Streak milestone: first XP of a new day raised the streak.
+    if (state.streak > streakBefore && window.CatFeedback) { try { window.CatFeedback.streak(state.streak); } catch (e) {} }
     if (window.CatSupabase) { var c = window.CatSupabase.getClient(); if (c) { c.auth.getUser().then(function (r) {
       var u = r.data && r.data.user; if (!u) return;
       c.from('xp_events').insert({ user_id: u.id, amount: n, reason: reason, ref_id: refId || null });
       syncProgress();
     }); } }
-    if (window.CatApp && window.CatApp.renderHome) window.CatApp.renderHome();
+    // Refresh Home stats only when Home is the tab on screen. Before this
+    // fix addXp() always called renderHome(), which replaced the whole
+    // main view — so a correct quiz/mock answer (which awards XP) wiped
+    // the quiz screen and any answer animation before it could be seen.
+    // Callers on other tabs re-render their own view after addXp().
+    var homeBtn = (typeof document !== 'undefined') ? document.querySelector('#tabs button[data-tab="home"].active') : null;
+    if (homeBtn && window.CatApp && window.CatApp.renderHome) window.CatApp.renderHome();
   }
   async function syncProgress() {
     try {

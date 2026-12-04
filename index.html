@@ -10,6 +10,8 @@
 <!-- Mascot: Wobnimo (MIT, https://github.com/Pouryaak/wobnimo), character Mochi, CDN. No key. If it fails, js/mascot.js shows the static Kuki SVG instead. -->
 <script type="module" src="https://cdn.jsdelivr.net/npm/wobnimo@0.2/dist/wobnimo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- Confetti: canvas-confetti 1.9.4, ISC licence, ~4-6 KB gz. Optional: if it fails, sounds still work and nothing throws. -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
 <script src="js/config.js" onerror="/* config.js is optional; use Settings tab instead */"></script>
 </head>
 <body>
@@ -17,6 +19,7 @@
   <span class="mascot-wrap"><wobnimo-mascot character="mochi" state="idle" style="width:44px;height:44px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="44" height="44"></span>
   <h1>CAT Prep Hub <span>Akash • CAT 2027 • Guwahati • Free, all-in-one</span></h1>
   <span style="flex:1"></span>
+  <button class="btn secondary" id="soundBtn" type="button" aria-label="Toggle sound"><span data-icon="volume-2"></span><span id="soundLabel">Sound</span></button>
   <button class="btn secondary" id="themeBtn" type="button"><span data-icon="moon"></span><span id="themeLabel">Dark</span></button>
   <button class="btn secondary" id="logoutBtn" type="button" style="display:none"><span data-icon="log-out"></span>Log out</button>
 </header>
@@ -64,6 +67,7 @@
 <script src="js/storage.js"></script>
 <script src="js/mascot.js"></script>
 <script src="js/tutor.js"></script>
+<script src="js/feedback.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -116,3 +116,19 @@ nav#tabs button .icon{width:24px;height:24px}
   .card{padding:16px}
   h2{font-size:21px}
 }
+
+/* Restrained animations + sound feedback — hand-written, Duolingo easings.
+   Subtle, 200-300ms. Small feedback per answer, big celebration only for
+   lesson / mock / level-up. No flashing, no persistent animated background. */
+@keyframes fb-pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes fb-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes fb-xp-float{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}100%{opacity:0;transform:translateY(-28px)}}
+@keyframes fb-zoom-in{0%{opacity:0;transform:scale(.92)}100%{opacity:1;transform:scale(1)}}
+.ans-correct{animation:fb-pop 260ms cubic-bezier(.34,1.56,.64,1)}
+.ans-wrong{animation:fb-shake 280ms ease-in-out}
+.levelup-modal{animation:fb-zoom-in 300ms cubic-bezier(.34,1.56,.64,1)}
+.xp-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;background:var(--green);color:#fff;font-weight:800;padding:8px 16px;border-radius:999px;border-bottom:3px solid var(--green-dark);pointer-events:none;animation:fb-xp-float 900ms ease-out forwards}
+@media (prefers-reduced-motion: reduce){
+  .ans-correct,.ans-wrong,.levelup-modal,.xp-toast{animation:none!important}
+  .xp-toast{opacity:1;transform:translateX(-50%)}
+}
