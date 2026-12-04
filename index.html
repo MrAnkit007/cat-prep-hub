@@ -7,12 +7,14 @@
 <meta name="description" content="All-in-one free CAT preparation hub: Start Here guide, 36 modules with best videos, mocks, revision, Pomodoro, XP and streaks.">
 <link rel="stylesheet" href="css/style.css">
 <!-- Icons: inline SVG, Lucide style (MIT, https://lucide.dev) — see js/icons.js. No icon CDN, API or key. -->
+<!-- Mascot: Wobnimo (MIT, https://github.com/Pouryaak/wobnimo), character Mochi, CDN. No key. If it fails, js/mascot.js shows the static Kuki SVG instead. -->
+<script type="module" src="https://cdn.jsdelivr.net/npm/wobnimo@0.2/dist/wobnimo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/config.js" onerror="/* config.js is optional; use Settings tab instead */"></script>
 </head>
 <body>
 <header>
-  <img src="assets/kuki.svg" alt="Kuki the hornbill" width="44" height="44">
+  <span class="mascot-wrap"><wobnimo-mascot character="mochi" state="idle" style="width:44px;height:44px"></wobnimo-mascot><img class="mascot-fallback hidden" src="assets/kuki.svg" alt="Kuki" width="44" height="44"></span>
   <h1>CAT Prep Hub <span>Akash • CAT 2027 • Guwahati • Free, all-in-one</span></h1>
   <span style="flex:1"></span>
   <button class="btn secondary" id="themeBtn" type="button"><span data-icon="moon"></span><span id="themeLabel">Dark</span></button>
@@ -60,6 +62,7 @@
 <script src="js/data.js"></script>
 <script src="js/supabase.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/mascot.js"></script>
 <script src="js/tutor.js"></script>
 <script src="js/app.js"></script>
 </body>

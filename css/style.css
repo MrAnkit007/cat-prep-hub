@@ -87,6 +87,13 @@ th{font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.5px;c
 .flash{font-size:22px;text-align:center;padding:28px;border:2px dashed var(--border2);border-radius:18px;margin:12px 0;font-weight:700}
 .kuki-img{width:72px;height:72px;border-radius:50%;background:var(--green-soft);border:3px solid var(--green);padding:4px}
 .kuki-row{display:flex;gap:14px;align-items:center}
+/* Animated mascot: Wobnimo Mochi (MIT). WebGL2 canvas in a round green frame, same size as the old Kuki image. */
+.mascot-wrap{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;border-radius:50%;background:var(--green-soft);border:3px solid var(--green);padding:2px;overflow:hidden}
+.mascot-wrap.large{width:72px;height:72px}
+.mascot-wrap wobnimo-mascot{display:block;width:100%!important;height:100%!important}
+.mascot-wrap .mascot-fallback{width:100%;height:100%;border:0;padding:0;background:transparent}
+.mascot-test{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.mascot-test .btn{padding:6px 10px;font-size:13px}
 .sec-tag{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
 .sec-QA{color:var(--green-dark)} .sec-VARC{color:var(--blue-dark)} .sec-DILR{color:var(--purple-dark)}
 [data-theme="dark"] .sec-QA{color:#8ee06a} [data-theme="dark"] .sec-VARC{color:#7ed0f7} [data-theme="dark"] .sec-DILR{color:#e0aaff}
